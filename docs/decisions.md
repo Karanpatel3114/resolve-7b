@@ -51,3 +51,9 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
 - **Decision:** pin the package by git commit in `pyproject.toml` (`[tool.uv.sources]`), download only the four domains we use (no voice or audio files, about 37 MB) at the same commit with `resolve.tau2_data`, and vendor only the mock domain as a test fixture.
 - **Alternatives:** a git submodule (pulls about 900 MB of results and audio); copying the data into the repo (bloats git and risks drifting from the package).
 - **Consequences:** one commit hash controls both code and data, and a test checks they match. Kaggle jobs run the same fetch step.
+
+## D-012: Keep litellm at τ²-bench's pinned version despite Dependabot alerts
+- **Context:** GitHub reports 19 advisories against litellm 1.82.6 (pulled in by τ²-bench, which caps it below 1.82.7). Every advisory is in the LiteLLM **proxy server** (auth bypass, SQL injection in proxy key checks, proxy MCP/SSO/prompt endpoints, proxy SSRF).
+- **Decision:** keep the version τ²-bench pins. Resolve-7B only calls the litellm client (`completion`) against our own vLLM server, never runs the litellm proxy, and never exposes litellm in the demo (which uses llama.cpp behind FastAPI).
+- **Alternatives:** overriding the pin to a patched release (risks changing τ²-bench's agent and user-simulator behaviour, the thing we measure with); vendoring a patched τ²-bench (drifts from the official benchmark).
+- **Consequences:** the alerts stay open and visible on GitHub. Revisit whenever τ²-bench raises its cap, and never add the litellm proxy to this project.
