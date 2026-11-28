@@ -1,0 +1,1 @@
+python -m resolve.run --config configs/eval/m2_test_1p7b.yaml --servers configs/serve/qwen3_1p7b_t4x2.yaml --vllm $VLLM_BIN --out $OUT/test-base-1p7b --allow-test

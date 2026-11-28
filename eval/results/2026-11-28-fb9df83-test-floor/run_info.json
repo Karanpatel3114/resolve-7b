@@ -1,0 +1,8 @@
+{
+  "resolve_commit": "fb9df8361f44e679eef3152c293a6b8483899ff8",
+  "tau2_commit": "768f3d8fe8528b4f32a5096f9ed008ae50f48ead",
+  "protocol": "configs/eval/protocol.yaml",
+  "conversations": 100,
+  "runner_errors": 0,
+  "wall_clock_s": 19.9
+}
