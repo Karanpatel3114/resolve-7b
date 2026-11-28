@@ -105,3 +105,10 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
 - **Glaive conversion:** of 112,960 records, 112,652 convert; 142 have malformed calls and 166 have a tool response with no preceding call. Both are rejected and counted, never repaired.
 - **Alternatives:** a hand-written Hermes formatter (drifts from the real template); training on Glaive's raw text format (`<functioncall>`, `FUNCTION RESPONSE:`), which Qwen3 never sees at inference.
 - **Consequences:** one formatter for SFT, rejection sampling and the GGUF demo. Any template change shows up as a failing test.
+
+## D-017: Glaive SFT filters: tool-offering, valid calls, deduplicated
+- **Context:** Glaive function-calling v2 has 112,960 records, but about a third offer no tools and about half repeat an earlier opening request with the same tools.
+- **Decision:** keep conversations that convert cleanly (D-016), offer at least one tool, whose every call names a declared tool with its required arguments (malformed schemas count as invalid), that end with an assistant turn, that are 400 to 12,000 characters long (about 3,000 tokens, fitting T4 QLoRA sequences), and whose opening request plus tool names hasn't been seen before. Thresholds live in `configs/data/glaive_sft.yaml`; the counts for every stage are in `docs/data-report-glaive.md`.
+- **Result:** 21,638 conversations (5 MB compressed, gitignored in `data/processed/`), 92% with at least one tool call; the rest teach when not to call a tool.
+- **Alternatives:** keeping tool-free records (general chat, not our target skill); keeping duplicates (overweights a few templates); repairing malformed calls (would teach guessed formats).
+- **Consequences:** M4's SFT samples from a clean, varied pool and can report exactly what it trained on. Glaive teaches the tool-call format and when to call; τ²-bench-specific behaviour (policies, confirmations) comes from rejection sampling (M5) and RL (M6).

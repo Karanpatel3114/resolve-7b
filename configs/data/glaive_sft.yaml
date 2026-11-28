@@ -1,0 +1,6 @@
+# Glaive SFT filtering thresholds (resolve.sft_data, D-017).
+min_chars: 400          # drops trivial one-line exchanges
+max_chars: 12000        # about 3,000 tokens: fits T4 QLoRA sequence lengths with room for tool schemas
+min_assistant_turns: 1
+output: data/processed/glaive_sft.jsonl.gz
+report: docs/data-report-glaive.md
