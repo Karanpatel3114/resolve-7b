@@ -29,6 +29,7 @@ import argparse
 import json
 import logging
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -313,6 +314,17 @@ def with_servers(config: EvalConfig, servers: ServersConfig) -> EvalConfig:
     )
 
 
+def quiet_tau2() -> None:
+    """tau2 logs every message at DEBUG via loguru; keep only its warnings and errors."""
+
+    from loguru import logger as tau2_logger
+
+    tau2_logger.remove()
+    tau2_logger.add(
+        sys.stderr, level="WARNING", filter=lambda r: "get_response_cost" not in r["function"]
+    )
+
+
 REFUSAL = "I'm sorry, but I can't help with that request."
 
 
@@ -342,6 +354,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    quiet_tau2()
     config = load_eval_config(args.config)
     if args.floor:
         agent, user = floor_factories()

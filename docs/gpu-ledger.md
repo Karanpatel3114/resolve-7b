@@ -10,4 +10,4 @@ Every GPU job gets one line, added right after it ends (see .claude/rules/comput
 ## Jobs
 | Date | Task | Platform and GPU | Hours | Weekly quota left | Result | Commit |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-11-28 | M2.2 smoke: vLLM agent + simulator, 3 retail + 3 airline train tasks, 1 trial | Kaggle, 2x T4 | 0.2 (12.3 min session) | ~29.8 (estimated; check Kaggle settings) | Pipeline works end to end: 6 conversations, 0 runner errors, 0 invalid calls; retail 2/3, airline 1/3 | `8be7f1b` |
