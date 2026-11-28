@@ -1,0 +1,10 @@
+# Training-reward shaping on top of tau2-bench's verifiable task reward (see docs/decisions.md D-013).
+# Evaluation always reports the unshaped task reward; these penalties only affect RL training.
+
+# Subtracted per invalid tool call: an unknown tool, or arguments that fail the tool's schema.
+# Ordinary tool errors ("order not found") are legitimate lookups and are never penalized.
+invalid_call_penalty: 0.05
+# Cap on the total invalid-call penalty for one conversation.
+invalid_call_penalty_cap: 0.2
+# Subtracted when the conversation hits the step or error limit (not wall-clock timeouts).
+runaway_penalty: 0.1

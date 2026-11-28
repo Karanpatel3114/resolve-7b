@@ -23,8 +23,9 @@ RAW_BASE = f"https://raw.githubusercontent.com/sierra-research/tau2-bench/{TAU2_
 DEFAULT_DATA_DIR = DATA_DIR / "tau2"
 COMMIT_MARKER = "COMMIT"
 
-DOMAIN_FILES: dict[str, tuple[str, ...]] = {
-    "mock": (
+# Files to fetch, grouped by folder relative to <data_dir>/tau2/.
+DATA_FILES: dict[str, tuple[str, ...]] = {
+    "domains/mock": (
         "db.json",
         "policy.md",
         "policy_solo.md",
@@ -32,9 +33,9 @@ DOMAIN_FILES: dict[str, tuple[str, ...]] = {
         "tasks.json",
         "user_db.json",
     ),
-    "retail": ("db.json", "policy.md", "split_tasks.json", "tasks.json"),
-    "airline": ("db.json", "policy.md", "split_tasks.json", "tasks.json"),
-    "telecom": (
+    "domains/retail": ("db.json", "policy.md", "split_tasks.json", "tasks.json"),
+    "domains/airline": ("db.json", "policy.md", "split_tasks.json", "tasks.json"),
+    "domains/telecom": (
         "db.toml",
         "user_db.toml",
         "main_policy.md",
@@ -44,6 +45,15 @@ DOMAIN_FILES: dict[str, tuple[str, ...]] = {
         "tech_support_workflow_solo.md",
         "split_tasks.json",
         "tasks.json",
+    ),
+    # The English language pack: prompt text (greeting, personas) the user simulator loads.
+    "multilingual/en": (
+        "pack.yaml",
+        "airline_metadata_en.json",
+        "retail_metadata_en.json",
+        "retail_tasks_en.json",
+        "telecom_metadata_en.json",
+        "telecom_tasks_en.json",
     ),
 }
 
@@ -67,8 +77,8 @@ def check_commit(data_dir: Path) -> None:
         )
 
 
-def fetch(data_dir: Path = DEFAULT_DATA_DIR, domains: tuple[str, ...] | None = None) -> None:
-    """Download the selected domains' files at ``TAU2_COMMIT``, skipping complete files.
+def fetch(data_dir: Path = DEFAULT_DATA_DIR, groups: tuple[str, ...] | None = None) -> None:
+    """Download the selected ``DATA_FILES`` groups at ``TAU2_COMMIT``, skipping complete files.
 
     Each file is written to a ``.part`` file first and renamed when complete, so an
     interrupted download never leaves a truncated file behind.
@@ -76,14 +86,14 @@ def fetch(data_dir: Path = DEFAULT_DATA_DIR, domains: tuple[str, ...] | None = N
     check_commit(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / COMMIT_MARKER).write_text(TAU2_COMMIT + "\n")
-    for domain in domains or tuple(DOMAIN_FILES):
-        target = domain_dir(data_dir, domain)
+    for group in groups or tuple(DATA_FILES):
+        target = data_dir / "tau2" / group
         target.mkdir(parents=True, exist_ok=True)
-        for name in DOMAIN_FILES[domain]:
+        for name in DATA_FILES[group]:
             path = target / name
             if path.exists():
                 continue
-            url = f"{RAW_BASE}/tau2/domains/{domain}/{name}"
+            url = f"{RAW_BASE}/tau2/{group}/{name}"
             logger.info("Downloading %s", url)
             partial = path.with_name(path.name + ".part")
             with urllib.request.urlopen(url, timeout=60) as response:

@@ -7,6 +7,7 @@ requires-python = ">=3.12,<3.13"
 license = "MIT"
 authors = [{ name = "Karan Patel" }]
 dependencies = [
+    "numpy>=1.26",
     "pydantic>=2.12",
     "python-dotenv>=1.0",
     "pyyaml>=6.0.2",
@@ -49,3 +50,13 @@ filterwarnings = ["ignore:'audioop' is deprecated:DeprecationWarning"]
 
 [tool.uv.sources]
 tau2 = { git = "https://github.com/sierra-research/tau2-bench", rev = "768f3d8fe8528b4f32a5096f9ed008ae50f48ead" }
+
+[[tool.mypy.overrides]]
+# tau2-bench and litellm ship without type information.
+module = ["tau2.*", "litellm.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The fakes subclass tau2's (untyped) participant base classes.
+module = ["resolve.clients"]
+disallow_subclassing_any = false
