@@ -63,7 +63,7 @@ Done when: Glaive data is filtered and converted, and thousands of validated, le
 - [x] M3.5 `feat(taskforge): compute gold actions and expected final state with validation`
 - [x] M3.6 `feat(taskforge): exclude test entities and near-duplicates of test tasks`
 - [x] M3.7 `feat(taskforge): add airline scenario templates`
-- [ ] M3.8 `chore(data): generate synthetic task pools and publish them privately`
+- [x] M3.8 `chore(data): generate reproducible synthetic task pools` (regenerated in jobs instead of published, D-020)
 - [ ] M3.9 `test(taskforge): add property tests for gold rewards and leakage exclusion`
 
 ## M4: SFT warm-up (branch `m4-sft`)

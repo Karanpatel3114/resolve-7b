@@ -80,7 +80,9 @@ class EvalConfig(StrictModel):
 
     name: str
     domains: list[str] = Field(min_length=1)
-    split: str = Field(description="tau2 split (train, test, base), 'all', 'dev' or 'fit'")
+    split: str = Field(
+        description="tau2 split (train, test, base), 'all', 'dev', 'fit' or 'pool:<task file>'"
+    )
     task_ids: list[str] | None = Field(default=None, description="Restrict to these task ids")
     task_limit: int | None = Field(default=None, gt=0, description="First N tasks (smoke runs)")
     trials: int = Field(gt=0)
@@ -127,8 +129,14 @@ def load_eval_config(path: str | Path) -> EvalConfig:
 
 def select_tasks(domain: str, config: EvalConfig) -> list[Task]:
     """Tasks for ``domain`` in the configured split, filtered and limited."""
-    tasks = {t.id: t for t in registry.get_tasks_loader(domain)()}
-    if config.split == "all":
+    if config.split.startswith("pool:"):
+        from resolve.taskforge.__main__ import load_pool
+
+        pool_tasks = load_pool(REPO_ROOT / config.split.removeprefix("pool:"))
+        tasks = {t.id: t for t in pool_tasks if t.user_scenario.instructions.domain == domain}
+    else:
+        tasks = {t.id: t for t in registry.get_tasks_loader(domain)()}
+    if config.split == "all" or config.split.startswith("pool:"):
         ids = list(tasks)
     elif config.split in ("dev", "fit"):
         pool = load_dev_pool()
