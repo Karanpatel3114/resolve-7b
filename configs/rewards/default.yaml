@@ -1,0 +1,9 @@
+# Training-reward shaping on top of tau2-bench's verifiable task reward (see docs/decisions.md D-013).
+# Evaluation always reports the unshaped task reward; these penalties only affect RL training.
+
+# Subtracted per tool call the environment rejected as invalid (unknown tool, bad arguments).
+invalid_call_penalty: 0.05
+# Cap on the total invalid-call penalty for one conversation.
+invalid_call_penalty_cap: 0.2
+# Subtracted when the conversation hits the step or error limit instead of ending normally.
+runaway_penalty: 0.1
