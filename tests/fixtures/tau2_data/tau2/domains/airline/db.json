@@ -1,0 +1,310 @@
+{
+ "flights": {
+  "TST100": {
+   "origin": "SFO",
+   "destination": "SEA",
+   "flight_number": "TST100",
+   "scheduled_departure_time_est": "08:00:00",
+   "scheduled_arrival_time_est": "10:00:00",
+   "dates": {
+    "2024-05-10": {
+     "status": "landed",
+     "actual_departure_time_est": "2024-05-10T08:00:00",
+     "actual_arrival_time_est": "2024-05-10T10:00:00"
+    },
+    "2024-05-20": {
+     "status": "available",
+     "available_seats": {
+      "basic_economy": 9,
+      "economy": 9,
+      "business": 4
+     },
+     "prices": {
+      "basic_economy": 60,
+      "economy": 120,
+      "business": 400
+     }
+    },
+    "2024-05-22": {
+     "status": "available",
+     "available_seats": {
+      "basic_economy": 9,
+      "economy": 9,
+      "business": 4
+     },
+     "prices": {
+      "basic_economy": 60,
+      "economy": 120,
+      "business": 400
+     }
+    }
+   }
+  },
+  "TST200": {
+   "origin": "SEA",
+   "destination": "SFO",
+   "flight_number": "TST200",
+   "scheduled_departure_time_est": "18:00:00",
+   "scheduled_arrival_time_est": "20:00:00",
+   "dates": {
+    "2024-05-25": {
+     "status": "available",
+     "available_seats": {
+      "basic_economy": 9,
+      "economy": 9,
+      "business": 4
+     },
+     "prices": {
+      "basic_economy": 70,
+      "economy": 130,
+      "business": 420
+     }
+    },
+    "2024-05-27": {
+     "status": "available",
+     "available_seats": {
+      "basic_economy": 9,
+      "economy": 9,
+      "business": 4
+     },
+     "prices": {
+      "basic_economy": 70,
+      "economy": 130,
+      "business": 420
+     }
+    }
+   }
+  }
+ },
+ "users": {
+  "cara_dale_2001": {
+   "user_id": "cara_dale_2001",
+   "name": {
+    "first_name": "Cara",
+    "last_name": "Dale"
+   },
+   "address": {
+    "address1": "1 Fixture Way",
+    "address2": "Unit 2",
+    "city": "San Francisco",
+    "country": "USA",
+    "state": "CA",
+    "zip": "94105"
+   },
+   "email": "cara.dale@example.com",
+   "dob": "1985-03-04",
+   "membership": "silver",
+   "saved_passengers": [],
+   "payment_methods": {
+    "credit_card_2001": {
+     "source": "credit_card",
+     "id": "credit_card_2001",
+     "brand": "visa",
+     "last_four": "3333"
+    },
+    "gift_card_2001": {
+     "source": "gift_card",
+     "id": "gift_card_2001",
+     "amount": 300.0
+    }
+   },
+   "reservations": [
+    "TSTA01",
+    "TSTA02"
+   ]
+  },
+  "dev_ross_2002": {
+   "user_id": "dev_ross_2002",
+   "name": {
+    "first_name": "Dev",
+    "last_name": "Ross"
+   },
+   "address": {
+    "address1": "1 Fixture Way",
+    "address2": "Unit 2",
+    "city": "San Francisco",
+    "country": "USA",
+    "state": "CA",
+    "zip": "94105"
+   },
+   "email": "dev.ross@example.com",
+   "dob": "1990-07-08",
+   "membership": "regular",
+   "saved_passengers": [],
+   "payment_methods": {
+    "credit_card_2002": {
+     "source": "credit_card",
+     "id": "credit_card_2002",
+     "brand": "mastercard",
+     "last_four": "4444"
+    }
+   },
+   "reservations": [
+    "TSTA03",
+    "TSTA04"
+   ]
+  }
+ },
+ "reservations": {
+  "TSTA01": {
+   "reservation_id": "TSTA01",
+   "user_id": "cara_dale_2001",
+   "origin": "SFO",
+   "destination": "SEA",
+   "flight_type": "round_trip",
+   "cabin": "business",
+   "flights": [
+    {
+     "origin": "SFO",
+     "destination": "SEA",
+     "flight_number": "TST100",
+     "date": "2024-05-20",
+     "price": 400
+    },
+    {
+     "origin": "SEA",
+     "destination": "SFO",
+     "flight_number": "TST200",
+     "date": "2024-05-25",
+     "price": 420
+    }
+   ],
+   "passengers": [
+    {
+     "first_name": "Cara",
+     "last_name": "Dale",
+     "dob": "1985-03-04"
+    }
+   ],
+   "payment_history": [
+    {
+     "payment_id": "credit_card_2001",
+     "amount": 820
+    }
+   ],
+   "created_at": "2024-05-01T10:00:00",
+   "total_baggages": 2,
+   "nonfree_baggages": 0,
+   "insurance": "no"
+  },
+  "TSTA02": {
+   "reservation_id": "TSTA02",
+   "user_id": "cara_dale_2001",
+   "origin": "SFO",
+   "destination": "SEA",
+   "flight_type": "one_way",
+   "cabin": "economy",
+   "flights": [
+    {
+     "origin": "SFO",
+     "destination": "SEA",
+     "flight_number": "TST100",
+     "date": "2024-05-22",
+     "price": 120
+    }
+   ],
+   "passengers": [
+    {
+     "first_name": "Cara",
+     "last_name": "Dale",
+     "dob": "1985-03-04"
+    }
+   ],
+   "payment_history": [
+    {
+     "payment_id": "credit_card_2001",
+     "amount": 120
+    }
+   ],
+   "created_at": "2024-05-02T10:00:00",
+   "total_baggages": 1,
+   "nonfree_baggages": 0,
+   "insurance": "yes"
+  },
+  "TSTA03": {
+   "reservation_id": "TSTA03",
+   "user_id": "dev_ross_2002",
+   "origin": "SFO",
+   "destination": "SEA",
+   "flight_type": "round_trip",
+   "cabin": "economy",
+   "flights": [
+    {
+     "origin": "SFO",
+     "destination": "SEA",
+     "flight_number": "TST100",
+     "date": "2024-05-20",
+     "price": 120
+    },
+    {
+     "origin": "SEA",
+     "destination": "SFO",
+     "flight_number": "TST200",
+     "date": "2024-05-27",
+     "price": 130
+    }
+   ],
+   "passengers": [
+    {
+     "first_name": "Dev",
+     "last_name": "Ross",
+     "dob": "1990-07-08"
+    },
+    {
+     "first_name": "Mo",
+     "last_name": "Ross",
+     "dob": "1992-01-02"
+    }
+   ],
+   "payment_history": [
+    {
+     "payment_id": "credit_card_2002",
+     "amount": 500
+    }
+   ],
+   "created_at": "2024-05-03T10:00:00",
+   "total_baggages": 2,
+   "nonfree_baggages": 0,
+   "insurance": "no"
+  },
+  "TSTA04": {
+   "reservation_id": "TSTA04",
+   "user_id": "dev_ross_2002",
+   "origin": "SEA",
+   "destination": "SFO",
+   "flight_type": "one_way",
+   "cabin": "basic_economy",
+   "flights": [
+    {
+     "origin": "SEA",
+     "destination": "SFO",
+     "flight_number": "TST200",
+     "date": "2024-05-25",
+     "price": 70
+    }
+   ],
+   "passengers": [
+    {
+     "first_name": "Dev",
+     "last_name": "Ross",
+     "dob": "1990-07-08"
+    },
+    {
+     "first_name": "Mo",
+     "last_name": "Ross",
+     "dob": "1992-01-02"
+    }
+   ],
+   "payment_history": [
+    {
+     "payment_id": "credit_card_2002",
+     "amount": 140
+    }
+   ],
+   "created_at": "2024-05-15T09:00:00",
+   "total_baggages": 0,
+   "nonfree_baggages": 0,
+   "insurance": "no"
+  }
+ }
+}

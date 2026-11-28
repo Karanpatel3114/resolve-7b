@@ -1,4 +1,4 @@
-Files in this folder are copied unmodified from tau2-bench (https://github.com/sierra-research/tau2-bench) at commit 768f3d8fe8528b4f32a5096f9ed008ae50f48ead: data/tau2/domains/mock/, data/tau2/multilingual/en/pack.yaml and data/tau2/domains/retail/policy.md. The retail db.json, tasks.json and split_tasks.json beside it are handmade test data, not from tau2-bench. They are redistributed under the license below.
+Files in this folder are copied unmodified from tau2-bench (https://github.com/sierra-research/tau2-bench) at commit 768f3d8fe8528b4f32a5096f9ed008ae50f48ead: data/tau2/domains/mock/, data/tau2/multilingual/en/pack.yaml, data/tau2/domains/retail/policy.md and data/tau2/domains/airline/policy.md. The retail and airline db.json, tasks.json and split_tasks.json files are handmade test data, not from tau2-bench. They are redistributed under the license below.
 
 MIT License
 

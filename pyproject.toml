@@ -45,6 +45,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 "tests/test_taskforge_retail.py" = ["E501"]
 "tests/test_taskforge_generate.py" = ["E501"]
 "tests/test_taskforge_dedupe.py" = ["E501"]
+"tests/test_taskforge_airline.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
