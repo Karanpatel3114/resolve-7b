@@ -22,9 +22,10 @@
 - **Credit:** Glaive AI, in the README and model card.
 
 ## Synthetic tasks (taskforge)
-- Generated on the Mac from τ²-bench's synthetic domain databases and policies with deterministic templates. No LLM is used.
+- **Where they come from:** `python -m resolve.taskforge --domain <retail|airline> --n <n> --seed <s>`, on the Mac, from τ²-bench's domain databases (MIT) and templates written from the domain policies and train split. No LLM is used. Pools are reproducible from the generator version, seed and τ²-bench commit, so GPU jobs regenerate them (D-020); counts and hashes are in `docs/data-report-taskforge.md`.
+- **License:** our own work, released under this repository's MIT license; the underlying databases are τ²-bench's (MIT, credited).
 - Every task has a gold action sequence and an expected final state, validated by τ²-bench's evaluator (the gold sequence must earn reward 1).
-- **Leakage protection:** test-split entity IDs are excluded, a near-duplicate check runs against test-split instructions, and the generator version, seed and dedupe report are saved with each pool.
+- **Leakage protection (D-019):** every user, order and reservation in a test-split task is excluded, including users named only by email or name and zip and the owners of test orders; the same extraction runs on each synthetic task. A near-duplicate check runs against test-split instructions, and the generator version, seed and leak counts are saved with each pool.
 - Released under this repository's license.
 
 ## Rejection-sampled trajectories

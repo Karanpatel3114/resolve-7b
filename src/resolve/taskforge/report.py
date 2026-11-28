@@ -32,6 +32,9 @@ def report_markdown(manifests: list[dict[str, object]]) -> str:
             "",
             f"- Tasks: **{m['generated']:,}** of {m['requested']:,} requested; tau2 commit"
             f" `{str(m['tau2_commit'])[:8]}`; file SHA-256 `{str(m['sha256'])[:16]}…`.",
+            "- Distinct (template, requested change) pairs:"
+            f" {m.get('distinct_template_targets', 'n/a')} (the rest repeat a change with a"
+            " different login method or wording).",
             f"- Rejected: {stats.get('precondition_not_met', 0):,} preconditions not met,"
             f" {stats.get('duplicate', 0):,} duplicates, {stats.get('invalid', 0):,} invalid gold,"
             f" {stats.get('leak:test_entity', 0):,} touching a test entity,"

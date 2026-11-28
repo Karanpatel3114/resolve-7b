@@ -1,1 +1,34 @@
-[]
+[
+ {
+  "id": "fx-test-1",
+  "user_scenario": {
+   "persona": null,
+   "instructions": {
+    "task_instructions": "You are brief.",
+    "domain": "retail",
+    "reason_for_call": "You want to cancel order #T1000003 because you no longer need it.",
+    "known_info": "You are Ben Cole in zip code 46176.",
+    "unknown_info": "You do not remember your email address."
+   }
+  },
+  "initial_state": null,
+  "evaluation_criteria": {
+   "actions": [
+    {
+     "action_id": "fx_0",
+     "name": "cancel_pending_order",
+     "arguments": {
+      "order_id": "#T1000003",
+      "reason": "no longer needed"
+     },
+     "info": null
+    }
+   ],
+   "communicate_info": [],
+   "nl_assertions": null,
+   "reward_basis": [
+    "DB"
+   ]
+  }
+ }
+]

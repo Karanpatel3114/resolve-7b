@@ -130,7 +130,7 @@ def load_eval_config(path: str | Path) -> EvalConfig:
 def select_tasks(domain: str, config: EvalConfig) -> list[Task]:
     """Tasks for ``domain`` in the configured split, filtered and limited."""
     if config.split.startswith("pool:"):
-        from resolve.taskforge.__main__ import load_pool
+        from resolve.taskforge.pool import load_pool
 
         pool_tasks = load_pool(REPO_ROOT / config.split.removeprefix("pool:"))
         tasks = {t.id: t for t in pool_tasks if t.user_scenario.instructions.domain == domain}

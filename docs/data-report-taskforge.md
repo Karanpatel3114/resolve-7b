@@ -7,32 +7,34 @@ regenerate byte for byte from the generator version, seed and tau2 commit below.
 
 ## retail (seed 1, taskforge-0.1)
 
-- Tasks: **2,000** of 2,000 requested; tau2 commit `768f3d8f`; file SHA-256 `7c2c7eada33ad37e…`.
-- Rejected: 540 preconditions not met, 261 duplicates, 0 invalid gold, 416 touching a test entity, 0 near-duplicates.
-- Test-split identifiers excluded: 284; highest similarity of a kept task to any test instruction: 0.19 (threshold 0.5).
+- Tasks: **2,000** of 2,000 requested; tau2 commit `768f3d8f`; file SHA-256 `f812803c073ebd41…`.
+- Distinct (template, requested change) pairs: 1814 (the rest repeat a change with a different login method or wording).
+- Rejected: 565 preconditions not met, 247 duplicates, 0 invalid gold, 229 touching a test entity, 0 near-duplicates.
+- Test-split identifiers excluded: 97; highest similarity of a kept task to any test instruction: 0.192 (threshold 0.5).
 
 | Template | Tasks |
 |---|---:|
-| cancel_pending | 475 |
-| return_delivered | 415 |
-| modify_pending_address | 379 |
-| modify_user_address | 293 |
-| exchange_delivered | 238 |
-| refuse_cancel_processed | 114 |
-| modify_pending_payment | 86 |
+| return_delivered | 478 |
+| cancel_pending | 444 |
+| modify_pending_address | 344 |
+| exchange_delivered | 278 |
+| modify_user_address | 271 |
+| refuse_cancel_processed | 108 |
+| modify_pending_payment | 77 |
 
 ## airline (seed 1, taskforge-0.1)
 
-- Tasks: **1,000** of 1,000 requested; tau2 commit `768f3d8f`; file SHA-256 `8786aa3b305ce9b8…`.
-- Rejected: 421 preconditions not met, 389 duplicates, 0 invalid gold, 72 touching a test entity, 0 near-duplicates.
-- Test-split identifiers excluded: 144; highest similarity of a kept task to any test instruction: 0.125 (threshold 0.5).
+- Tasks: **1,000** of 1,000 requested; tau2 commit `768f3d8f`; file SHA-256 `6f343fb71cd438c9…`.
+- Distinct (template, requested change) pairs: 1000 (the rest repeat a change with a different login method or wording).
+- Rejected: 418 preconditions not met, 371 duplicates, 0 invalid gold, 71 touching a test entity, 0 near-duplicates.
+- Test-split identifiers excluded: 42; highest similarity of a kept task to any test instruction: 0.111 (threshold 0.5).
 
 | Template | Tasks |
 |---|---:|
-| cancel_business | 228 |
-| add_checked_bags | 213 |
-| fix_passenger_dob | 175 |
-| cancel_insured_health | 134 |
-| refuse_cancel_change_of_plan | 107 |
-| upgrade_cabin | 106 |
+| cancel_business | 227 |
+| add_checked_bags | 215 |
+| fix_passenger_dob | 174 |
+| cancel_insured_health | 132 |
+| upgrade_cabin | 109 |
+| refuse_cancel_change_of_plan | 106 |
 | cancel_recent_booking | 37 |

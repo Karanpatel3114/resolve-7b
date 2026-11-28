@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from tau2.registry import registry
+
 from resolve.taskforge.base import SynthTask, make_task
-from resolve.taskforge.dedupe import LeakageGuard, jaccard, task_entities, trigrams
+from resolve.taskforge.dedupe import DomainIndex, LeakageGuard, build_guard, jaccard, trigrams
 from resolve.taskforge.generate import generate
 from resolve.taskforge.retail import TEMPLATES
 
@@ -33,15 +35,57 @@ def test_near_duplicate_wording_is_rejected() -> None:
     assert guard.check(synth("I moved; please update my default address.", set())) is None
 
 
-def test_entities_come_from_actions_text_and_name_zip_lookups() -> None:
-    task = make_task(
-        "t", "retail",
-        reason="You want to cancel order #W7654321.", known="", unknown="", persona="",
-        actions=[("find_user_id_by_name_zip", {"first_name": "Ada", "last_name": "Lane", "zip": "62701"}),
-                 ("get_item_details", {"item_id": "2000000001"})],
-    )  # fmt: skip
-    found = task_entities(task, {("Ada", "Lane", "62701"): "ada_lane_1001"})
-    assert {"#W7654321", "ada_lane_1001", "2000000001"} <= found
+def test_index_resolves_users_behind_ids_names_and_emails() -> None:
+    index = DomainIndex(registry.get_env_constructor("retail")().tools.db)
+    by_order = make_task(
+        "t1",
+        "retail",
+        reason="Cancel order #T1000004.",
+        known="",
+        unknown="",
+        persona="",
+        actions=[],
+    )
+    by_name = make_task(
+        "t2",
+        "retail",
+        reason="Help me.",
+        known="You are Ada Lane in zip code 62701.",
+        unknown="",
+        persona="",
+        actions=[],
+    )
+    by_email = make_task(
+        "t3",
+        "retail",
+        reason="Help me.",
+        known="Email: ben.cole@example.com",
+        unknown="",
+        persona="",
+        actions=[("get_item_details", {"item_id": "2000000001"})],
+    )
+    assert index.resolve(by_order) == {"#T1000004", "ben_cole_1002"}  # order owner added
+    assert index.resolve(by_name) == {"ada_lane_1001"}
+    assert index.resolve(by_email) == {"ben_cole_1002"}  # catalog item ids don't count
+
+
+def test_guard_from_real_shaped_test_task_excludes_name_only_user() -> None:
+    """Test task fx-test-1 names Ben Cole only by name + zip and has no lookup in its gold."""
+    guard = build_guard("retail", threshold=0.5)
+    assert "ben_cole_1002" in guard.entities
+    ben_task = make_task(
+        "s",
+        "retail",
+        reason="Change my address.",
+        known="Your email is ben.cole@example.com.",
+        unknown="",
+        persona="",
+        actions=[("modify_user_address", {"user_id": "ben_cole_1002"})],
+    )
+    # even if a template forgot to declare the user, the guard finds it in the task itself
+    assert (
+        guard.check(SynthTask(template="x", task=ben_task, entity_ids=frozenset())) == "test_entity"
+    )
 
 
 def test_jaccard_basics() -> None:
@@ -53,7 +97,10 @@ def test_generate_counts_leaks() -> None:
     db = json.loads(
         (Path(__file__).parent / "fixtures/tau2_data/tau2/domains/retail/db.json").read_text()
     )
-    guard = LeakageGuard({"ada_lane_1001"}, [], threshold=0.5)  # pretend Ada is a test user
+    index = DomainIndex(registry.get_env_constructor("retail")().tools.db)
+    guard = LeakageGuard(
+        {"ada_lane_1001"}, [], threshold=0.5, index=index
+    )  # pretend Ada is a test user
     tasks, stats = generate("retail", db, TEMPLATES, n=6, seed=1, guard=guard)
     assert stats["leak:test_entity"] > 0
     assert all("ada_lane_1001" not in t.entity_ids for t in tasks)
