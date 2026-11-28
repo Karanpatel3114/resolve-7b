@@ -11,7 +11,9 @@ covers completion tokens only, so the model learns replies, not prompts.
 Model: the base model in 4-bit NF4 (bitsandbytes) with fp16 compute (T4s have
 no bf16), LoRA adapters on every linear projection, gradient checkpointing.
 Training resumes from the latest checkpoint in ``<out>`` if a session stopped.
-Heavy libraries are imported inside ``train()`` only.
+Heavy libraries are imported inside ``train()`` only. Argument names follow the pinned
+``train`` group (transformers 5: ``warmup_steps`` takes a ratio below 1, ``dtype``
+replaces ``torch_dtype``); they were checked against those releases' source.
 """
 
 from __future__ import annotations
@@ -111,7 +113,7 @@ def train(settings: SFTSettings, out: Path) -> None:  # pragma: no cover - GPU o
         settings.base_model,
         revision=settings.revision,
         quantization_config=quant,
-        torch_dtype=torch.float16,
+        dtype=torch.float16,
         device_map={"": 0},
         attn_implementation="sdpa",
     )
@@ -130,7 +132,7 @@ def train(settings: SFTSettings, out: Path) -> None:  # pragma: no cover - GPU o
         gradient_accumulation_steps=settings.grad_accum,
         learning_rate=settings.learning_rate,
         lr_scheduler_type="cosine",
-        warmup_ratio=settings.warmup_ratio,
+        warmup_steps=settings.warmup_ratio,
         logging_steps=10,
         save_steps=settings.save_steps,
         save_total_limit=2,
