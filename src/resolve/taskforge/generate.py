@@ -18,7 +18,7 @@ import random
 from collections import Counter
 from typing import Any
 
-from tau2.data_model.tasks import Task
+from tau2.data_model.tasks import Action, Task
 from tau2.environment.toolkit import ToolType, get_tool_types
 from tau2.registry import registry
 
@@ -41,9 +41,13 @@ def _signature(task: Task) -> str:
     return json.dumps([(a.name, a.arguments) for a in actions or []], sort_keys=True)
 
 
-def replay_gold(domain: str, task: Task) -> float:
-    """Score a conversation in which the agent performs exactly the gold actions."""
-    actions = task.evaluation_criteria.actions if task.evaluation_criteria else []
+def replay_gold(domain: str, task: Task, actions: list[Action] | None = None) -> float:
+    """Score a conversation in which the agent performs ``actions`` (default: the gold ones).
+
+    Passing other actions grades them against ``task``'s expected final state.
+    """
+    if actions is None:
+        actions = task.evaluation_criteria.actions if task.evaluation_criteria else []
     turns = [
         ScriptedTurn(tool_calls=(ScriptedToolCall(name=a.name, arguments=a.arguments),))
         for a in actions or []

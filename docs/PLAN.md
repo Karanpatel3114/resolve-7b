@@ -64,7 +64,7 @@ Done when: Glaive data is filtered and converted, and thousands of validated, le
 - [x] M3.6 `feat(taskforge): exclude test entities and near-duplicates of test tasks`
 - [x] M3.7 `feat(taskforge): add airline scenario templates`
 - [x] M3.8 `chore(data): generate reproducible synthetic task pools` (regenerated in jobs instead of published, D-020)
-- [ ] M3.9 `test(taskforge): add property tests for gold rewards and leakage exclusion`
+- [x] M3.9 `test(taskforge): add property tests for gold rewards and leakage exclusion`
 
 ## M4: SFT warm-up (branch `m4-sft`)
 Done when: the 7-8B and small models have SFT adapters on the Hub and dev results logged.
