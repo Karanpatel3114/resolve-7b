@@ -13,6 +13,7 @@ access_token
 .claude/settings.local.json
 CLAUDE.local.md
 data/raw/
+data/tau2/
 data/processed/
 data/trajectories/
 models/

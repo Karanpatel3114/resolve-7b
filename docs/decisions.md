@@ -45,3 +45,9 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
 - **Context:** a plan to use Colab A100s through a Google AI Pro subscription was dropped, because the subscription couldn't be verified.
 - **Decision:** all GPU work runs on Kaggle's free T4s, with free Colab as the fallback. The 7-8B model gets SFT and rejection-sampling fine-tuning. Multi-turn RL runs on the small model (D-005). No paid compute of any kind.
 - **Consequences:** about 90 GPU hours over about 4 weeks, tracked in docs/gpu-ledger.md. If free A100 access appears later, 7-8B RL can be added as an extra milestone without changing anything else.
+
+## D-011: Pin τ²-bench at commit 768f3d8 and fetch its data separately
+- **Context:** τ²-bench's Python package doesn't include its `data/` folder (databases, policies, tasks), and reads `TAU2_DATA_DIR` at import time.
+- **Decision:** pin the package by git commit in `pyproject.toml` (`[tool.uv.sources]`), download only the four domains we use (no voice or audio files, about 37 MB) at the same commit with `resolve.tau2_data`, and vendor only the mock domain as a test fixture.
+- **Alternatives:** a git submodule (pulls about 900 MB of results and audio); copying the data into the repo (bloats git and risks drifting from the package).
+- **Consequences:** one commit hash controls both code and data, and a test checks they match. Kaggle jobs run the same fetch step.
