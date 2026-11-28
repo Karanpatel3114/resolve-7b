@@ -39,7 +39,7 @@ Done when: a full conversation runs on τ²-bench's mock domain with fake models
 - [x] M1.3 `feat(rewards): wrap the tau2 evaluator and add documented format penalties`
 - [x] M1.4 `feat(evaluate): compute pass^1, pass^k, violation and invalid-call rates with confidence intervals`
 - [x] M1.5 `test(rollout): add end-to-end mock-domain tests with fake agent and user`
-- [ ] M1.6 `docs(decisions): record the reward design`
+- [x] M1.6 `docs(decisions): record the reward design`
 
 ## M2: Models and baselines (branch `m2-baselines`)
 Done when: models and the simulator are chosen and pinned, and both base models have dev, test-checkpoint, telecom and BFCL baselines.
