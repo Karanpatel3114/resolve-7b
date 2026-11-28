@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
+import litellm
 import pytest
+import tau2.utils.llm_utils
 from tau2.data_model.tasks import RewardType, Task
 from tau2.evaluator import evaluator_nl_assertions
 
@@ -12,6 +15,20 @@ from resolve.clients import FakeAgent, FakeUser, ScriptedToolCall, ScriptedTurn
 from resolve.config import load_config
 from resolve.rewards import RewardConfig, find_task, score, verifiable_task
 from resolve.rollout import RolloutSettings, Trajectory, run_episode
+
+
+@pytest.fixture(autouse=True)
+def no_llm_calls(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Any model call during scoring fails the test."""
+
+    def refuse(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("a model was called during scoring")
+
+    monkeypatch.setattr(litellm, "completion", refuse)
+    monkeypatch.setattr(tau2.utils.llm_utils, "completion", refuse, raising=False)
+    monkeypatch.setattr(tau2.utils.llm_utils, "generate", refuse)
+    yield
+
 
 CONFIG = RewardConfig(invalid_call_penalty=0.05, invalid_call_penalty_cap=0.2, runaway_penalty=0.1)
 
@@ -64,6 +81,34 @@ def test_invalid_call_is_penalized_but_task_can_still_succeed() -> None:
     assert result.success
     assert result.invalid_calls == 1
     assert result.total == pytest.approx(0.95)
+
+
+def test_not_found_lookup_is_a_tool_error_not_an_invalid_call() -> None:
+    task = find_task("mock", "create_task_1")
+    lookup = call("update_task_status", task_id="task_999", status="completed")
+    result = score(run(task, [lookup, GOLD, say("Done.")], [ASK, "###STOP###"]), CONFIG)
+    assert result.success
+    assert (result.invalid_calls, result.tool_errors) == (0, 1)
+    assert result.penalty == 0.0
+
+
+def test_schema_invalid_arguments_are_invalid_calls() -> None:
+    task = find_task("mock", "create_task_1")
+    missing_arg = call("create_task", title="Important Meeting")  # user_id is required
+    result = score(run(task, [missing_arg, GOLD, say("Done.")], [ASK, "###STOP###"]), CONFIG)
+    assert result.invalid_calls == 1 and result.success
+
+
+def test_tasks_tau2_would_auto_pass_are_rejected() -> None:
+    base = find_task("mock", "create_task_1")
+    assert base.evaluation_criteria is not None
+    with pytest.raises(ValueError, match="no evaluation criteria"):
+        verifiable_task(base.model_copy(update={"evaluation_criteria": None}))
+    no_actions = base.evaluation_criteria.model_copy(
+        update={"reward_basis": [RewardType.DB], "actions": None, "env_assertions": None}
+    )
+    with pytest.raises(ValueError, match="no reference actions"):
+        verifiable_task(base.model_copy(update={"evaluation_criteria": no_actions}))
 
 
 def test_runaway_conversation_scores_zero_with_penalty() -> None:

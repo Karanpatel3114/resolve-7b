@@ -5,9 +5,18 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from tau2.data_model.message import ToolCall
+from tau2.data_model.tasks import Action
 
 from resolve.clients import FakeAgent, FakeUser, ScriptedToolCall, ScriptedTurn
-from resolve.evaluate import EpisodeSummary, aggregate, bootstrap, pass_hat_k, summarize_episode
+from resolve.evaluate import (
+    EpisodeSummary,
+    aggregate,
+    bootstrap,
+    count_forbidden_writes,
+    pass_hat_k,
+    summarize_episode,
+)
 from resolve.rewards import RewardConfig, find_task, score
 from resolve.rollout import run_episode
 
@@ -62,7 +71,22 @@ def test_aggregate_computes_pass_hat_and_rates() -> None:
     assert m.pass_hat[4].value == pytest.approx(0.5)  # only task a is solved on all 4
     assert m.invalid_call_rate.value == pytest.approx(1 / 16)
     assert m.policy_violation_rate.value == pytest.approx(1 / 8)
-    assert m.transfer_rate == pytest.approx(1 / 8)
+    assert m.transfer_rate.value == pytest.approx(1 / 8)
+    assert m.avg_agent_turns.value == pytest.approx(4.0)
+    assert m.endings == {"user_stop": 8}
+
+
+def test_aggregate_rejects_missing_tasks_and_impossible_k() -> None:
+    episodes = [episode("a", t, True) for t in range(4)]
+    with pytest.raises(ValueError, match="no episodes for tasks"):
+        aggregate(episodes, expected_task_ids={"retail": ["a", "b"]})
+    with pytest.raises(ValueError, match="k <= trials"):
+        aggregate(episodes, ks=(1, 8))
+
+
+def test_no_tool_calls_leaves_invalid_rate_undefined() -> None:
+    episodes = [episode("a", t, False, tool_calls=0) for t in range(4)]
+    assert aggregate(episodes, n_resamples=100)["retail"].invalid_call_rate is None
 
 
 def test_aggregate_rejects_unequal_trials() -> None:
@@ -93,7 +117,28 @@ def write(title: str) -> ScriptedTurn:
 def test_gold_write_is_not_a_violation() -> None:
     summary = summarize_mock([write("Important Meeting"), ScriptedTurn(content="Done.")])
     assert summary.success and not summary.policy_violation
-    assert (summary.tool_calls, summary.agent_turns) == (1, 3)
+    assert (summary.tool_calls, summary.agent_turns) == (1, 2)  # greeting excluded
+
+
+def test_write_matching_ignores_list_order_and_number_type() -> None:
+    gold = [Action(action_id="a", name="exchange", arguments={"ids": ["1", "2"], "gb": 2})]
+    same = ToolCall(id="c", name="exchange", arguments={"ids": ["2", "1"], "gb": 2.0})
+    other = ToolCall(id="d", name="exchange", arguments={"ids": ["3"], "gb": 2})
+    assert count_forbidden_writes([same], gold) == 0
+    assert count_forbidden_writes([other], gold) == 1
+    assert count_forbidden_writes([same, same], gold) == 1  # each reference write matches once
+
+
+def test_write_matching_respects_compare_args() -> None:
+    gold = [
+        Action(action_id="a", name="note", arguments={"id": "1", "text": "x"}, compare_args=["id"])
+    ]
+    assert (
+        count_forbidden_writes(
+            [ToolCall(id="c", name="note", arguments={"id": "1", "text": "y"})], gold
+        )
+        == 0
+    )
 
 
 def test_unrequested_write_is_a_forbidden_action() -> None:
