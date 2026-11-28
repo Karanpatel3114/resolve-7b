@@ -67,3 +67,25 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
 - **Checked on real data:** replaying the reference solutions of all 74 retail and 30 airline train tasks gives 74/74 and 25/30 successes (the 5 airline misses are exactly the tasks that require telling the user specific facts, which a tool-only replay doesn't do), with 0 invalid calls, 0 penalties and 0 violations.
 - **Alternatives:** τ²-bench's full default scoring (needs an LLM judge, usually a closed API model); an open-model judge (still an LLM judge, noisy and gameable); DB-only scoring (ignores airline's required facts); larger shaping such as per-step rewards (invites reward hacking and drifts from the benchmark's definition of success).
 - **Consequences:** every reward is deterministic, free and reproducible from a saved trajectory. Retail scores measure database correctness but not the NL-assertion parts of τ²-bench's default, so our retail numbers are **not** comparable to leaderboard numbers (already true because of the open simulator); the README says so. Some tasks need no write and no stated fact (7 of 20 airline test, 2 of 40 retail test), so an agent that does nothing passes them: M2 reports this "always refuse" floor next to every baseline, and RL is watched for over-refusal. The penalties keep any success above any failure (a success scores at least 1 − 0.2 = 0.8; a failure at most 0).
+
+## D-014: Models: Qwen3-8B agent, Qwen3-1.7B for RL, Qwen3-4B-Instruct-2507 as the user simulator
+- **Context:** we need a 7-8B agent with native tool calling (SFT, rejection sampling), a 1.5-4B model for multi-turn RL (D-005), and one fixed open user simulator, all Apache 2.0 or MIT, running on Kaggle's free 2x T4 (16 GB each, compute capability 7.5: no bf16, no FlashAttention 2).
+- **Decision (licenses and revisions checked on each Hugging Face card, 2026-11-27):**
+
+| Role | Model | Revision | License | How it runs on T4 |
+|---|---|---|---|---|
+| Base agent (7-8B) | `Qwen/Qwen3-8B` | `b968826d` | Apache 2.0 | Trained with QLoRA (4-bit); served as `Qwen/Qwen3-8B-AWQ` (`4da05a8e`) on GPU 0, since fp16 8B (16.4 GB) doesn't fit one T4 |
+| Small RL model | `Qwen/Qwen3-1.7B` | `70d244cc` | Apache 2.0 | fp16 on one T4, leaving room for training plus generation |
+| User simulator | `Qwen/Qwen3-4B-Instruct-2507` | `cdbee75f` | Apache 2.0 | fp16 on GPU 1 (about 8 GB weights, the rest for its cache), temperature 0, fixed for every evaluation |
+
+  All three use Qwen3's chat template and native (Hermes-style) tool calls, parsed by vLLM's `hermes` parser. Qwen3's thinking mode is turned off for the agents (`enable_thinking: false` per request): τ²-bench conversations run 10-30 turns, and thinking would multiply tokens and time on T4s.
+- **Alternatives:**
+  - **Qwen3.5 (4B / 9B, Apache 2.0, strongest reported τ²-bench scores for its size):** rejected for now. It is a multimodal model whose layers are three-quarters Gated-DeltaNet linear attention, which depends on newer Triton kernels with known SM75 (T4) issues, and its 9B doesn't fit one T4 in fp16. Qwen3 is a plain transformer with mature vLLM, Unsloth, TRL and llama.cpp support on T4. Revisit if free A100s appear.
+  - **Gemma 4 E4B, Granite 4, Phi-4-mini, Mistral-7B-v0.3:** permissive, but either newer hybrid or multimodal architectures (same T4 risk), weaker reported tool calling, or older.
+  - **Llama family:** custom license, not Apache/MIT.
+  - **Qwen3-4B-Instruct-2507 as the RL model:** stronger, but identical to the simulator. Using a different, smaller checkpoint keeps agent and customer distinct and keeps RL fast enough for the GPU budget.
+- **Consequences:**
+  - One tokenizer and tool-call format across all models, so SFT data, rejection-sampled conversations and the GGUF demo share one formatter.
+  - The 8B agent is evaluated through AWQ while trained adapters come from 4-bit QLoRA: a small quantization mismatch, measured once in M4 (dev results with AWQ vs bitsandbytes serving) and reported.
+  - The simulator is the same family as the agents (as in most τ²-bench reporting, where GPT models simulate users for GPT agents). It is fixed and never trained, and failure analysis tracks simulator errors.
+  - **Fallback rule for the RL model:** if Qwen3-1.7B still scores under 5% pass^1 on the dev pool after SFT (M4.4), switch RL to `Qwen/Qwen3-4B` (`1cfa9a72`, a different checkpoint from the simulator) and record it here.

@@ -30,12 +30,14 @@
 - Produced by our own open models acting in τ²-bench environments against the open user simulator. Only fully successful conversations are kept.
 - Stored compressed in a private Hugging Face dataset repo, never in git.
 
-## Models (chosen in M2.1)
-| Role | Requirements |
-|---|---|
-| Base agent | 7-8B instruction model with native tool calling, Apache 2.0 or MIT, fits QLoRA on a T4 |
-| Small RL model | 1.5-4B from a compatible family, Apache 2.0 or MIT (check every size: some families license sizes differently) |
-| User simulator | An open model, Apache 2.0 or MIT, that fits one T4 with vLLM, fixed for every evaluation |
+## Models (chosen in M2.1, see D-014)
+| Role | Model | Revision | License |
+|---|---|---|---|
+| Base agent | `Qwen/Qwen3-8B` (served as `Qwen/Qwen3-8B-AWQ`) | `b968826d` / `4da05a8e` | Apache 2.0 |
+| Small RL model | `Qwen/Qwen3-1.7B` | `70d244cc` | Apache 2.0 |
+| User simulator | `Qwen/Qwen3-4B-Instruct-2507` | `cdbee75f` | Apache 2.0 |
+
+Credit: Qwen Team, Alibaba (Qwen3 technical report, 2025), in the README and model cards.
 
 ## Never allowed
 - Real customer data, scraped data or government data.

@@ -44,7 +44,7 @@ Done when: a full conversation runs on τ²-bench's mock domain with fake models
 ## M2: Models and baselines (branch `m2-baselines`)
 Done when: models and the simulator are chosen and pinned, and both base models have dev, test-checkpoint, telecom and BFCL baselines.
 
-- [ ] M2.1 `docs(decisions): choose the base agent, small RL model and user simulator`
+- [x] M2.1 `docs(decisions): choose the base agent, small RL model and user simulator`
 - [ ] M2.2 `feat(kaggle): add a job serving agent and simulator with vLLM on two T4s` **(Kaggle)**
 - [ ] M2.3 `feat(eval): fix the simulator config and carve the dev pool`
 - [ ] M2.4 `chore(eval): record base-model results on the dev pool` **(Kaggle)**
