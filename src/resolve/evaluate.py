@@ -89,7 +89,7 @@ class DomainMetrics(BaseModel):
 
 
 @cache
-def _write_tools(domain: str) -> frozenset[str]:
+def write_tools(domain: str) -> frozenset[str]:
     env = registry.get_env_constructor(domain)()
     return frozenset(n for n, t in get_tool_types(env.tools).items() if t == ToolType.WRITE)
 
@@ -132,7 +132,7 @@ def count_forbidden_writes(executed: Sequence[ToolCall], gold: Sequence[Action])
 def summarize_episode(trajectory: Trajectory, result: RewardResult, task: Task) -> EpisodeSummary:
     """Extract metric inputs from one scored conversation."""
     messages = trajectory.simulation_run().messages
-    writes = _write_tools(trajectory.domain)
+    writes = write_tools(trajectory.domain)
     criteria = task.evaluation_criteria
     gold_writes = [a for a in (criteria.actions if criteria else None) or [] if a.name in writes]
     failed_ids = {m.id for m in messages if isinstance(m, ToolMessage) and m.error}

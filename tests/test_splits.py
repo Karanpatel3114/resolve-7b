@@ -22,6 +22,14 @@ def test_carve_is_reproducible_and_disjoint() -> None:
     assert not set(a.dev["airline"]) & set(a.fit["airline"])
 
 
+def test_stratified_carve_keeps_label_shares() -> None:
+    ids = {"airline": [str(i) for i in range(30)]}
+    labels = {"airline": {str(i): "no-action" if i < 16 else "action" for i in range(30)}}
+    pool = carve(ids, {"airline": 10}, seed=3, strata=labels)
+    no_action = sum(labels["airline"][i] == "no-action" for i in pool.dev["airline"])
+    assert no_action == 5  # 16/30 of 10 = 5.33 -> 5, and 14/30 of 10 = 4.67 -> 5
+
+
 def test_carve_rejects_impossible_sizes() -> None:
     with pytest.raises(ValueError):
         carve({"airline": ["1", "2"]}, {"airline": 2}, seed=0)
