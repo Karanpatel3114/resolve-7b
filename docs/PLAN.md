@@ -70,7 +70,7 @@ Done when: Glaive data is filtered and converted, and thousands of validated, le
 Done when: the 7-8B and small models have SFT adapters on the Hub and dev results logged.
 
 - [x] M4.1 `feat(train): add a QLoRA SFT entry point with prompt masking`
-- [ ] M4.2 `feat(kaggle): add an SFT job that logs to W&B and pushes adapters` **(Kaggle)**
+- [x] M4.2 `feat(kaggle): add an SFT job that logs to W&B and pushes adapters` **(Kaggle)**
 - [ ] M4.3 `chore(train): run SFT on the 7-8B model and record dev results` **(Kaggle)**
 - [ ] M4.4 `chore(train): run SFT on the small model for RL initialization` **(Kaggle)**
 - [ ] M4.5 `docs(decisions): record SFT settings and results`

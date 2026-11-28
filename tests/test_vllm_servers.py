@@ -77,3 +77,14 @@ def test_with_servers_points_endpoints_at_local_servers() -> None:
     pointed = with_servers(cfg, servers)
     assert (pointed.agent.model, pointed.agent.base_url) == ("agent", "http://127.0.0.1:8000/v1")
     assert (pointed.user.model, pointed.user.base_url) == ("user", "http://127.0.0.1:8001/v1")
+
+
+def test_lora_adapters_are_served_and_requested_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OUT", "/kaggle/working/results")
+    srv = server(lora_modules={"sft": "$OUT/sft-8b/adapter"})
+    cmd = " ".join(srv.command("vllm"))
+    assert (
+        "--enable-lora --max-lora-rank 16 --lora-modules sft=/kaggle/working/results/sft-8b/adapter"
+        in cmd
+    )
+    assert srv.request_model == "sft" and server().request_model == "agent"

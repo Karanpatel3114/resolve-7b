@@ -38,7 +38,17 @@ class ServerConfig(StrictModel):
     gpu_memory_utilization: float = Field(gt=0, le=0.95)
     max_num_seqs: int = Field(default=16, gt=0)
     tool_call_parser: str | None = Field(default=None, description="e.g. hermes for Qwen3")
+    lora_modules: dict[str, str] = Field(
+        default_factory=dict,
+        description="Served adapter name -> adapter path ($VARS are expanded at launch)",
+    )
+    max_lora_rank: int = Field(default=16, gt=0)
     extra_args: list[str] = Field(default_factory=list)
+
+    @property
+    def request_model(self) -> str:
+        """The model name requests should use: the adapter if one is served, else the base."""
+        return next(iter(self.lora_modules), self.served_model_name)
 
     @property
     def base_url(self) -> str:
@@ -59,6 +69,11 @@ class ServerConfig(StrictModel):
         ]  # fmt: skip
         if self.tool_call_parser:
             cmd += ["--enable-auto-tool-choice", "--tool-call-parser", self.tool_call_parser]
+        if self.lora_modules:
+            cmd += ["--enable-lora", "--max-lora-rank", str(self.max_lora_rank), "--lora-modules"]
+            cmd += [
+                f"{name}={os.path.expandvars(path)}" for name, path in self.lora_modules.items()
+            ]
         return cmd + self.extra_args
 
 

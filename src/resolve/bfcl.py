@@ -239,7 +239,7 @@ def main() -> None:
     procs = launch(servers, args.vllm, args.out / "vllm-logs")
     try:
         agent = config.agent.model_copy(
-            update={"base_url": servers.agent.base_url, "model": servers.agent.served_model_name}
+            update={"base_url": servers.agent.base_url, "model": servers.agent.request_model}
         )
         logger.info("%s", evaluate(config.model_copy(update={"agent": agent}), args.out))
     finally:
