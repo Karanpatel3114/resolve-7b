@@ -1,0 +1,128 @@
+"""One chat format for everything we train on: OpenAI-style messages plus tool schemas.
+
+Glaive conversations (SFT warm-up) and our own tau2 trajectories (rejection
+sampling) are both converted to ``ChatExample``: a list of tool schemas in
+OpenAI ``{"type": "function", "function": {...}}`` form and messages with
+``user`` / ``assistant`` (text or ``tool_calls``) / ``tool`` roles. This is
+exactly what vLLM serves and what Qwen3's chat template renders, so training
+text and inference text come from the same template (see D-016).
+
+``render`` applies a Jinja chat template (e.g. Qwen3's, from its tokenizer
+config) without loading transformers, for tests and inspection.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Literal
+
+from jinja2.sandbox import ImmutableSandboxedEnvironment
+from pydantic import BaseModel, ConfigDict, Field
+from tau2.data_model.message import AssistantMessage, ToolMessage, UserMessage
+
+from resolve.glaive import GlaiveConversation
+from resolve.rollout import Trajectory
+
+DEFAULT_SYSTEM = "You are a helpful assistant."
+
+
+class ChatExample(BaseModel):
+    """One training conversation in OpenAI chat format."""
+
+    model_config = ConfigDict(frozen=True)
+
+    source: Literal["glaive", "tau2"]
+    source_id: str = Field(description="Traceable id, e.g. glaive:1234 or retail:5:trial2")
+    tools: list[dict[str, Any]]
+    messages: list[dict[str, Any]]
+
+    @property
+    def assistant_turns(self) -> int:
+        return sum(1 for m in self.messages if m["role"] == "assistant")
+
+
+def _function(schema: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "function", "function": schema}
+
+
+def _tool_call(call_id: str, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    return {"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}
+
+
+def from_glaive(conv: GlaiveConversation, system: str = DEFAULT_SYSTEM) -> ChatExample:
+    """Convert a parsed Glaive conversation. Each tool result answers the call before it."""
+    messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
+    pending: tuple[str, str] | None = None  # (call id, tool name) awaiting a response
+    for i, m in enumerate(conv.messages):
+        if m.role == "assistant" and m.tool_call is not None:
+            pending = (f"call_{i}", m.tool_call.name)
+            call = _tool_call(pending[0], m.tool_call.name, m.tool_call.arguments)
+            messages.append({"role": "assistant", "content": "", "tool_calls": [call]})
+        elif m.role == "tool":
+            if pending is None:
+                raise ValueError(f"glaive:{conv.index}: tool response without a call")
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": pending[0],
+                    "name": pending[1],
+                    "content": m.content,
+                }
+            )
+            pending = None
+        else:
+            messages.append({"role": m.role, "content": m.content})
+    return ChatExample(
+        source="glaive",
+        source_id=f"glaive:{conv.index}",
+        tools=[_function(t) for t in conv.tools],
+        messages=messages,
+    )
+
+
+def from_trajectory(
+    trajectory: Trajectory, system_prompt: str, tools: list[dict[str, Any]]
+) -> ChatExample:
+    """Convert a tau2 conversation to the agent's view: its system prompt, tools and turns.
+
+    ``system_prompt`` and ``tools`` are what the agent saw (tau2's ``LLMAgent.system_prompt``
+    and ``[t.openai_schema for t in env.get_tools()]``).
+    """
+    messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
+    for m in trajectory.simulation_run().messages:
+        if isinstance(m, UserMessage):
+            messages.append({"role": "user", "content": m.content or ""})
+        elif isinstance(m, AssistantMessage):
+            if m.tool_calls:
+                calls = [_tool_call(c.id, c.name, c.arguments) for c in m.tool_calls]
+                messages.append(
+                    {"role": "assistant", "content": m.content or "", "tool_calls": calls}
+                )
+            else:
+                messages.append({"role": "assistant", "content": m.content or ""})
+        elif isinstance(m, ToolMessage) and m.requestor == "assistant":
+            messages.append({"role": "tool", "tool_call_id": m.id, "content": m.content or ""})
+    return ChatExample(
+        source="tau2",
+        source_id=f"{trajectory.domain}:{trajectory.task_id}:trial{trajectory.trial}",
+        tools=tools,
+        messages=messages,
+    )
+
+
+def render(
+    template: str,
+    example: ChatExample,
+    *,
+    add_generation_prompt: bool = False,
+    enable_thinking: bool = False,
+) -> str:
+    """Render ``example`` with a Hugging Face chat template (Jinja), as transformers would."""
+    env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True)
+    env.filters["tojson"] = lambda v, indent=None: json.dumps(v, ensure_ascii=False, indent=indent)
+    return env.from_string(template).render(
+        messages=example.messages,
+        tools=example.tools or None,
+        add_generation_prompt=add_generation_prompt,
+        enable_thinking=enable_thinking,
+    )
