@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
 authors = [{ name = "Karan Patel" }]
-dependencies = []
+dependencies = [
+    "tau2[gym]",
+]
 
 [dependency-groups]
 dev = [
@@ -39,3 +41,6 @@ packages = ["resolve"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.uv.sources]
+tau2 = { git = "https://github.com/sierra-research/tau2-bench", rev = "768f3d8fe8528b4f32a5096f9ed008ae50f48ead" }
