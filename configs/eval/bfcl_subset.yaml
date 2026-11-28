@@ -1,0 +1,13 @@
+# BFCL subset regression check (resolve.bfcl, D-021): 200 simple + 200 multiple Python questions.
+name: bfcl-subset
+per_category: 200
+seed: 0
+agent:
+  model: agent
+  base_url: http://127.0.0.1:8000/v1
+  temperature: 0.0
+  max_tokens: 512
+  num_retries: 1
+  extra_body:
+    chat_template_kwargs: {enable_thinking: false}
+concurrency: 16

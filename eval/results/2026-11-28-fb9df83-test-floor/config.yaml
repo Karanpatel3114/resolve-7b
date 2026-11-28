@@ -1,0 +1,41 @@
+name: m2-test-base-8b-always-refuse-floor
+domains:
+- retail
+- airline
+- telecom
+split: test
+task_ids: null
+task_limit: null
+trials: 1
+seed: 1000
+agent:
+  model: agent
+  base_url: http://127.0.0.1:8000/v1
+  api_key_env: null
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 1024
+  timeout_s: 120.0
+  num_retries: 2
+  extra_body:
+    chat_template_kwargs:
+      enable_thinking: false
+user:
+  model: user-simulator
+  base_url: http://127.0.0.1:8001/v1
+  api_key_env: null
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 512
+  timeout_s: 120.0
+  num_retries: 2
+  extra_body: {}
+rollout:
+  max_steps: 200
+  max_errors: 10
+  timeout_s: null
+rewards: configs/rewards/default.yaml
+concurrency: 12
+ks:
+- 1
+protocol: configs/eval/protocol.yaml
