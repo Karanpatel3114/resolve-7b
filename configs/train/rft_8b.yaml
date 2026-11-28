@@ -1,0 +1,26 @@
+# M5.3: rejection-sampling fine-tune (D-023, D-024): a fresh QLoRA adapter on the base model, trained
+# on verified tau2 successes plus Glaive (so general tool use doesn't regress). Kaggle T4.
+base_model: Qwen/Qwen3-8B
+revision: b968826d9c46dd6066d109eabc6255188de91218
+sources:
+  - path: /kaggle/input/resolve-7b-m5-rft-collect-8b/results/rft-8b.jsonl.gz
+    conversations: 100000         # all verified successes
+    turns_per_conversation: 6     # long tau2 conversations: use several turns each
+  - path: data/processed/glaive_sft.jsonl.gz
+    conversations: 6000
+    turns_per_conversation: 1
+max_seq_len: 6144                 # tau2 prompts carry the policy and tool schemas (~4-5k tokens)
+max_prompt_chars: 26000
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+learning_rate: 1.0e-4
+epochs: 1
+batch_size: 1
+grad_accum: 16                    # effective batch 16
+warmup_ratio: 0.03
+save_steps: 100
+seed: 1
+load_in_4bit: true

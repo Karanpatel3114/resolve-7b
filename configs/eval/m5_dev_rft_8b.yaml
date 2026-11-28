@@ -1,0 +1,12 @@
+# M5.3: the RFT adapter (served on the base agent) on the dev pool, full protocol.
+name: m5-dev-rft-8b
+domains: [retail, airline]
+split: dev
+agent:
+  model: rft
+  base_url: http://127.0.0.1:8000/v1
+  temperature: 0.0
+  max_tokens: 1024
+  extra_body:
+    chat_template_kwargs: {enable_thinking: false}
+concurrency: 12
