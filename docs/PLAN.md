@@ -46,7 +46,7 @@ Done when: models and the simulator are chosen and pinned, and both base models 
 
 - [x] M2.1 `docs(decisions): choose the base agent, small RL model and user simulator`
 - [x] M2.2a `feat(evaluate): add a config-driven evaluation runner and vLLM launcher` (split from M2.2: over 300 lines)
-- [ ] M2.2 `feat(kaggle): add a job serving agent and simulator with vLLM on two T4s` **(Kaggle)**
+- [x] M2.2 `feat(kaggle): add a job serving agent and simulator with vLLM on two T4s` **(Kaggle)**
 - [x] M2.3 `feat(eval): fix the simulator config and carve the dev pool`
 - [ ] M2.4 `chore(eval): record base-model results on the dev pool` **(Kaggle)**
 - [ ] M2.5 `chore(eval): record the baseline checkpoint on official test splits and telecom` **(Kaggle)**
