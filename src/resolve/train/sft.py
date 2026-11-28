@@ -14,6 +14,9 @@ Training resumes from the latest checkpoint in ``<out>`` if a session stopped.
 Heavy libraries are imported inside ``train()`` only. Argument names follow the pinned
 ``train`` group (transformers 5: ``warmup_steps`` takes a ratio below 1, ``dtype``
 replaces ``torch_dtype``); they were checked against those releases' source.
+Two T4 specifics: training sees one GPU only (TRL refuses ``nn.DataParallel``,
+and a 4-bit 8B model fits on one T4), and the LoRA weights are kept in fp32
+because TRL casts them to bf16, which T4s lack and fp16 mixed precision can't step.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import random
 from pathlib import Path
 
@@ -148,6 +152,9 @@ def train(settings: SFTSettings, out: Path) -> None:  # pragma: no cover - GPU o
     trainer = SFTTrainer(
         model=model, args=args, train_dataset=dataset, processing_class=tokenizer, peft_config=lora
     )
+    for param in trainer.model.parameters():  # TRL made the adapters bf16; T4 + fp16 AMP need fp32
+        if param.requires_grad:
+            param.data = param.data.float()
     checkpoints = sorted((out / "checkpoints").glob("checkpoint-*"))
     trainer.train(resume_from_checkpoint=str(checkpoints[-1]) if checkpoints else None)
     adapter_dir = out / "adapter"
@@ -176,6 +183,7 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")  # one process, one GPU (before CUDA starts)
     train(load_config(args.config, SFTSettings), args.out)
 
 

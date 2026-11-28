@@ -161,3 +161,10 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
 - **Decision:** M5.3 trains a new QLoRA adapter on the base Qwen3-8B (same settings as D-022) on all verified τ²-bench successes from M5.2 (up to 6 assistant turns from each, since these conversations are long and every turn was part of a success) mixed with 6,000 Glaive conversations (one turn each) to protect general tool calling. Pairs may be up to 6,144 tokens because τ²-bench prompts carry the full policy and tool schemas. The adapter is evaluated on the dev pool and the BFCL subset exactly like SFT.
 - **Alternatives:** continuing to train the SFT adapter (stacks the two stages, harder to attribute gains); RFT data only (risks forgetting general tool use).
 - **Consequences:** base, SFT and RFT are three separate, comparable systems on the same protocol (M5.4).
+
+## D-025: SFT trains on one T4 with fp32 LoRA weights; required job steps fail fast
+- **Context:** the first two M4.3 runs failed on Kaggle. The second showed that TRL 1.18 refuses `nn.DataParallel` when a single process sees both T4s, and the pinned source showed that TRL casts LoRA weights of 4-bit models to bf16, which T4s don't support in hardware and which fp16 mixed precision can't step.
+- **Decision:** the SFT entry point makes only GPU 0 visible and casts trainable (LoRA) weights back to fp32, the usual QLoRA setup on fp16-only GPUs. Kaggle job steps marked `!` in `entry.txt` (data preparation, training) stop the job when they fail, so failures stop costing GPU quota on steps that depend on them.
+- **Alternatives:** two-GPU data parallel with `accelerate launch` (roughly halves training time, since Kaggle charges per session rather than per GPU, but adds a launcher and per-rank device maps: worth revisiting for M5.3 if quota gets tight); bf16 adapters (unsupported on T4).
+- **Consequences:** the second T4 idles during SFT. The vLLM evaluations in the same job still use both GPUs.
+
