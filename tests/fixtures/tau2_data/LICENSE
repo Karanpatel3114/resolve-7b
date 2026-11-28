@@ -1,4 +1,4 @@
-Files in this folder are copied unmodified from tau2-bench (https://github.com/sierra-research/tau2-bench) at commit 768f3d8fe8528b4f32a5096f9ed008ae50f48ead, data/tau2/domains/mock/. They are redistributed under the license below.
+Files in this folder are copied unmodified from tau2-bench (https://github.com/sierra-research/tau2-bench) at commit 768f3d8fe8528b4f32a5096f9ed008ae50f48ead: data/tau2/domains/mock/ and data/tau2/multilingual/en/pack.yaml. They are redistributed under the license below.
 
 MIT License
 

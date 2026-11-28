@@ -26,7 +26,7 @@ def test_installed_tau2_is_the_pinned_commit() -> None:
 
 def test_fixture_has_every_mock_file() -> None:
     mock_dir = tau2_data.domain_dir(FIXTURE_DATA_DIR, "mock")
-    for name in tau2_data.DOMAIN_FILES["mock"]:
+    for name in tau2_data.DATA_FILES["domains/mock"]:
         assert (mock_dir / name).is_file(), name
 
 
@@ -40,9 +40,9 @@ def test_fetch_skips_existing_files_and_writes_marker(
     monkeypatch.setattr(urllib.request, "urlopen", _no_network)
     mock_dir = tau2_data.domain_dir(tmp_path, "mock")
     mock_dir.mkdir(parents=True)
-    for name in tau2_data.DOMAIN_FILES["mock"]:
+    for name in tau2_data.DATA_FILES["domains/mock"]:
         (mock_dir / name).write_text("{}")
-    tau2_data.fetch(tmp_path, domains=("mock",))
+    tau2_data.fetch(tmp_path, groups=("domains/mock",))
     assert (mock_dir / "db.json").read_text() == "{}"
     assert (tmp_path / "COMMIT").read_text().strip() == tau2_data.TAU2_COMMIT
 
@@ -50,7 +50,7 @@ def test_fetch_skips_existing_files_and_writes_marker(
 def test_fetch_refuses_data_from_another_commit(tmp_path: Path) -> None:
     (tmp_path / "COMMIT").write_text("0" * 40)
     with pytest.raises(tau2_data.StaleDataError):
-        tau2_data.fetch(tmp_path, domains=("mock",))
+        tau2_data.fetch(tmp_path, groups=("domains/mock",))
 
 
 def test_mock_tasks_load_and_split_file_ids_exist() -> None:

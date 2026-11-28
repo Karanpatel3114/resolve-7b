@@ -34,7 +34,7 @@ M0.1 is the repository's first commit, made directly on `main`. Create `m0-boots
 ## M1: Clients, rollouts and rewards (branch `m1-foundations`)
 Done when: a full conversation runs on τ²-bench's mock domain with fake models, is scored, and the metrics module computes pass^1, pass^k and confidence intervals.
 
-- [ ] M1.1 `feat(clients): add OpenAI-compatible agent and user clients with fakes`
+- [x] M1.1 `feat(clients): add OpenAI-compatible agent and user clients with fakes`
 - [ ] M1.2 `feat(rollout): run a conversation in a tau2 environment and save the trajectory`
 - [ ] M1.3 `feat(rewards): wrap the tau2 evaluator and add documented format penalties`
 - [ ] M1.4 `feat(evaluate): compute pass^1, pass^k, violation and invalid-call rates with confidence intervals`
