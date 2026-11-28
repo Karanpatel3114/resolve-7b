@@ -109,6 +109,20 @@ def test_protocol_fills_fixed_conditions_and_cannot_be_overridden(tmp_path: Path
         load_eval_config(sneaky)
 
 
+def test_protocol_sets_request_timing_for_agent_and_simulator(tmp_path: Path) -> None:
+    cfg = load_eval_config("configs/eval/m2_dev_8b.yaml")
+    assert cfg.agent.timeout_s == cfg.user.timeout_s == 600
+    assert cfg.agent.num_retries == cfg.user.num_retries == 1
+
+    sneaky = tmp_path / "sneaky.yaml"
+    sneaky.write_text(
+        "name: x\ndomains: [mock]\nsplit: all\n"
+        "agent: {model: a, base_url: 'http://x/v1', timeout_s: 5}\n"
+    )
+    with pytest.raises(ConfigError, match="only the protocol may set"):
+        load_eval_config(sneaky)
+
+
 def test_protocol_defaults_match_eval_plan() -> None:
     cfg = load_eval_config("configs/eval/m2_smoke.yaml")
     from resolve.config import load_config
