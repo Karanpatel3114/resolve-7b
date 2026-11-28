@@ -51,7 +51,8 @@ def test_entry_references_existing_configs_and_renders(job) -> None:  # type: ig
     exec(rendered.split("def sh(")[0], namespace)  # constants only; runs nothing
     entries = namespace["ENTRIES"]
     assert isinstance(entries, list) and entries
-    assert all(e.removeprefix("--group train ").startswith("python -m resolve.") for e in entries)
+    commands = [e.removeprefix("!").removeprefix("--group train ") for e in entries]
+    assert all(c.startswith("python -m resolve.") for c in commands)
 
 
 def test_job_files_contain_no_secrets() -> None:

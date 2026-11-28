@@ -1,4 +1,4 @@
-python -m resolve.sft_data --config configs/data/glaive_sft.yaml
---group train python -m resolve.train.sft --config configs/train/sft_1p7b.yaml --out $OUT/sft-1p7b
+!python -m resolve.sft_data --config configs/data/glaive_sft.yaml
+!--group train python -m resolve.train.sft --config configs/train/sft_1p7b.yaml --out $OUT/sft-1p7b
 python -m resolve.run --config configs/eval/m4_dev_sft_1p7b.yaml --servers configs/serve/qwen3_1p7b_t4x2_sft.yaml --vllm $VLLM_BIN --out $OUT/dev-sft-1p7b
 python -m resolve.bfcl --config configs/eval/bfcl_subset.yaml --servers configs/serve/qwen3_1p7b_t4x2_sft.yaml --vllm $VLLM_BIN --out $OUT/bfcl-sft-1p7b

@@ -150,3 +150,10 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
   - **Libraries:** a pinned `train` dependency group (torch 2.14.0, transformers 5.23.0, peft 0.21.3, trl 1.18.0, accelerate 1.15.0, datasets 5.2.0, bitsandbytes 0.50.2), installed only in Kaggle jobs.
 - **Alternatives:** whole-conversation sequences with all assistant turns as targets (cheaper, but earlier turns would be trained without the think block the model emits at inference); full fine-tuning (does not fit a T4); higher LoRA ranks (more memory, little expected gain for a format warm-up).
 - **Consequences:** settings and results are completed in M4.5 after the dev evaluation. The 8B adapter is trained on an NF4 base but served on the AWQ base (D-014); M4.3 reports dev results so the mismatch is visible.
+
+## D-025: SFT trains on one T4 with fp32 LoRA weights; required job steps fail fast
+- **Context:** the first two M4.3 runs failed on Kaggle. The second showed that TRL 1.18 refuses `nn.DataParallel` when a single process sees both T4s, and the pinned source showed that TRL casts LoRA weights of 4-bit models to bf16, which T4s don't support in hardware and which fp16 mixed precision can't step.
+- **Decision:** the SFT entry point makes only GPU 0 visible and casts trainable (LoRA) weights back to fp32, the usual QLoRA setup on fp16-only GPUs. Kaggle job steps marked `!` in `entry.txt` (data preparation, training) stop the job when they fail, so failures stop costing GPU quota on steps that depend on them.
+- **Alternatives:** two-GPU data parallel with `accelerate launch` (roughly halves training time, since Kaggle charges per session rather than per GPU, but adds a launcher and per-rank device maps: worth revisiting for M5.3 if quota gets tight); bf16 adapters (unsupported on T4).
+- **Consequences:** the second T4 idles during SFT. The vLLM evaluations in the same job still use both GPUs.
+

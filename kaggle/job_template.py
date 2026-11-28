@@ -44,12 +44,17 @@ env = {
 }
 sh("uv run python -m resolve.tau2_data", cwd=WORK, env=env)
 failed = []
-for entry in ENTRIES:  # later commands still run if an earlier one fails
+for entry in ENTRIES:  # later commands still run if an earlier one fails...
+    required = entry.startswith("!")  # ...unless it is marked required with "!"
+    command = entry.removeprefix("!").strip()
     try:
-        sh(f"uv run {entry}", cwd=WORK, env=env)
+        sh(f"uv run {command}", cwd=WORK, env=env)
     except subprocess.CalledProcessError as exc:
-        print(f"FAILED ({exc.returncode}): {entry}", flush=True)
-        failed.append(entry)
+        print(f"FAILED ({exc.returncode}): {command}", flush=True)
+        failed.append(command)
+        if required:
+            print("A required step failed; stopping to save GPU quota.", flush=True)
+            break
 print("Job finished; results in", OUT, flush=True)
 if failed:
     raise SystemExit(f"{len(failed)} of {len(ENTRIES)} commands failed")
