@@ -1,0 +1,2 @@
+# Taskforge generation settings (D-018, D-019).
+near_duplicate_threshold: 0.5   # max word-trigram Jaccard similarity to any test-split instruction

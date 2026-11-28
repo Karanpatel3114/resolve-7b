@@ -26,6 +26,7 @@ from resolve.clients import FakeAgent, FakeUser, ScriptedToolCall, ScriptedTurn
 from resolve.rewards import RewardConfig, score
 from resolve.rollout import run_episode
 from resolve.taskforge.base import SynthTask, Template
+from resolve.taskforge.dedupe import LeakageGuard
 
 # Validation scores only the task reward; penalties don't matter here.
 _NO_PENALTY = RewardConfig(invalid_call_penalty=0, invalid_call_penalty_cap=0, runaway_penalty=0)
@@ -83,9 +84,14 @@ def generate(
     templates: dict[str, tuple[Template, float]],
     n: int,
     seed: int,
+    guard: LeakageGuard | None = None,
     max_attempts_per_task: int = 20,
 ) -> tuple[list[SynthTask], Counter[str]]:
-    """Up to ``n`` validated, distinct tasks, sampled by template weight."""
+    """Up to ``n`` validated, distinct tasks, sampled by template weight.
+
+    With a ``guard`` (always, outside tests), tasks touching test-split entities or
+    copying test wording are rejected before validation.
+    """
     rng = random.Random(seed)
     names = sorted(templates)
     weights = [templates[k][1] for k in names]
@@ -100,6 +106,9 @@ def generate(
         candidate = templates[name][0](db, random.Random(f"{seed}-{attempt}"), task_id)
         if candidate is None:
             stats["precondition_not_met"] += 1
+            continue
+        if guard is not None and (leak := guard.check(candidate)) is not None:
+            stats[f"leak:{leak}"] += 1
             continue
         if (sig := _signature(candidate.task)) in seen:
             stats["duplicate"] += 1
