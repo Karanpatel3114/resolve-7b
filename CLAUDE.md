@@ -61,6 +61,7 @@ docs/             spec, plan, data, eval plan, decisions, workflow, model card t
 Fill these in during M0 and keep them accurate.
 
 - Setup: `uv sync`
+- Fetch tau2-bench domain data (Mac, light, pinned commit): `uv run python -m resolve.tau2_data`
 - Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy src/resolve && uv run pytest -q`
 - Generate synthetic tasks (Mac, light): `uv run python -m resolve.taskforge --domain retail --n 2000 --seed 1`
 - Push a Kaggle job: `kaggle kernels push -p kaggle/<job>`

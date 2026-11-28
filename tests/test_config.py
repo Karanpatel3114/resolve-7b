@@ -5,12 +5,12 @@ from pathlib import Path
 import pytest
 
 from resolve.config import (
-    REPO_ROOT,
     ConfigError,
     StrictModel,
     load_config,
     load_secrets,
 )
+from resolve.paths import REPO_ROOT
 
 
 class ExampleConfig(StrictModel):
@@ -45,6 +45,16 @@ def test_missing_file_and_non_mapping(tmp_path: Path) -> None:
         load_config(tmp_path / "nope.yaml", ExampleConfig)
     with pytest.raises(ConfigError, match="mapping"):
         load_config(write(tmp_path, "- a\n- b\n"), ExampleConfig)
+
+
+def test_malformed_yaml_is_a_config_error(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="Malformed"):
+        load_config(write(tmp_path, "model_id: [unclosed\n"), ExampleConfig)
+
+
+def test_relative_paths_resolve_against_repo_root(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match=str(REPO_ROOT / "configs" / "missing.yaml")):
+        load_config("configs/missing.yaml", ExampleConfig)
 
 
 def test_secrets_are_masked_and_env_wins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -32,7 +32,7 @@ _Coming after the final evaluation (milestone M7)._
 ```bash
 uv sync                                   # Python 3.12 environment
 uv run python -m resolve.tau2_data        # fetch tau2-bench domain data (about 37 MB)
-uv run ruff check . && uv run mypy src/resolve && uv run pytest -q
+uv run ruff check . && uv run ruff format --check . && uv run mypy src/resolve && uv run pytest -q
 ```
 
 ## Repository layout

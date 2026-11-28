@@ -11,16 +11,17 @@ Usage: ``uv run python -m resolve.tau2_data`` (light, runs on the Mac).
 from __future__ import annotations
 
 import logging
-import os
 import urllib.request
 from pathlib import Path
+
+from resolve.paths import DATA_DIR
 
 logger = logging.getLogger(__name__)
 
 TAU2_COMMIT = "768f3d8fe8528b4f32a5096f9ed008ae50f48ead"
 RAW_BASE = f"https://raw.githubusercontent.com/sierra-research/tau2-bench/{TAU2_COMMIT}/data"
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATA_DIR = REPO_ROOT / "data" / "tau2"
+DEFAULT_DATA_DIR = DATA_DIR / "tau2"
+COMMIT_MARKER = "COMMIT"
 
 DOMAIN_FILES: dict[str, tuple[str, ...]] = {
     "mock": (
@@ -43,8 +44,6 @@ DOMAIN_FILES: dict[str, tuple[str, ...]] = {
         "tech_support_workflow_solo.md",
         "split_tasks.json",
         "tasks.json",
-        "tasks_full.json",
-        "tasks_small.json",
     ),
 }
 
@@ -54,8 +53,29 @@ def domain_dir(data_dir: Path, domain: str) -> Path:
     return data_dir / "tau2" / "domains" / domain
 
 
+class StaleDataError(RuntimeError):
+    """``data_dir`` holds data from a different tau2-bench commit than the pinned one."""
+
+
+def check_commit(data_dir: Path) -> None:
+    """Raise if ``data_dir`` was fetched at a commit other than ``TAU2_COMMIT``."""
+    marker = data_dir / COMMIT_MARKER
+    if marker.exists() and marker.read_text().strip() != TAU2_COMMIT:
+        raise StaleDataError(
+            f"{data_dir} holds tau2-bench data from {marker.read_text().strip()}, "
+            f"but the package is pinned at {TAU2_COMMIT}. Delete the folder and fetch again."
+        )
+
+
 def fetch(data_dir: Path = DEFAULT_DATA_DIR, domains: tuple[str, ...] | None = None) -> None:
-    """Download the selected domains' files at ``TAU2_COMMIT``, skipping existing files."""
+    """Download the selected domains' files at ``TAU2_COMMIT``, skipping complete files.
+
+    Each file is written to a ``.part`` file first and renamed when complete, so an
+    interrupted download never leaves a truncated file behind.
+    """
+    check_commit(data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / COMMIT_MARKER).write_text(TAU2_COMMIT + "\n")
     for domain in domains or tuple(DOMAIN_FILES):
         target = domain_dir(data_dir, domain)
         target.mkdir(parents=True, exist_ok=True)
@@ -65,14 +85,10 @@ def fetch(data_dir: Path = DEFAULT_DATA_DIR, domains: tuple[str, ...] | None = N
                 continue
             url = f"{RAW_BASE}/tau2/domains/{domain}/{name}"
             logger.info("Downloading %s", url)
+            partial = path.with_name(path.name + ".part")
             with urllib.request.urlopen(url, timeout=60) as response:
-                path.write_bytes(response.read())
-
-
-def use_data_dir(data_dir: Path = DEFAULT_DATA_DIR) -> Path:
-    """Point tau2 at ``data_dir``. Call this before the first ``import tau2``."""
-    os.environ.setdefault("TAU2_DATA_DIR", str(data_dir))
-    return Path(os.environ["TAU2_DATA_DIR"])
+                partial.write_bytes(response.read())
+            partial.replace(path)
 
 
 if __name__ == "__main__":

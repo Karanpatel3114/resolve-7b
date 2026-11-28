@@ -3,7 +3,7 @@
 ## τ²-bench (environments, tasks, rewards)
 - **Source:** `sierra-research/tau2-bench` on GitHub, MIT license. Install it at a pinned commit (record it in `pyproject.toml` and docs/decisions.md).
 - **What we use:** domain databases, tools and policies; the official task splits; the evaluator; and the Gymnasium interface.
-- **Pinned commit:** `768f3d8fe8528b4f32a5096f9ed008ae50f48ead` (2026-11-21). Domain data is fetched at the same commit into gitignored `data/tau2/` with `uv run python -m resolve.tau2_data`. The tiny mock domain is vendored in `tests/fixtures/tau2_data/` (MIT, unmodified) so tests run offline.
+- **Pinned commit:** `768f3d8fe8528b4f32a5096f9ed008ae50f48ead` (2026-11-21). Domain data is fetched at the same commit into gitignored `data/tau2/` with `uv run python -m resolve.tau2_data`. The tiny mock domain is vendored in `tests/fixtures/tau2_data/` (MIT, unmodified, with its license file) so tests run offline.
 - **Official splits** (confirmed against the pinned commit in M0.3):
 
 | Domain | Train | Test | Base (all) | Our use |

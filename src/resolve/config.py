@@ -15,8 +15,9 @@ import yaml
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, SecretStr
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_DIR = REPO_ROOT / "configs"
+from resolve.paths import REPO_ROOT
+
+DEFAULT_WANDB_PROJECT = "resolve-7b"
 
 
 class StrictModel(BaseModel):
@@ -33,7 +34,10 @@ def load_yaml(path: Path) -> dict[str, Any]:
     """Read a YAML file whose top level must be a mapping."""
     if not path.is_file():
         raise ConfigError(f"Config file not found: {path}")
-    data = yaml.safe_load(path.read_text())
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"Malformed YAML in {path}:\n{exc}") from exc
     if data is None:
         return {}
     if not isinstance(data, dict):
@@ -42,10 +46,14 @@ def load_yaml(path: Path) -> dict[str, Any]:
 
 
 def load_config[ModelT: BaseModel](path: Path | str, model: type[ModelT]) -> ModelT:
-    """Load ``path`` (absolute, or relative to ``configs/``) and validate it as ``model``."""
+    """Load ``path`` and validate it as ``model``.
+
+    Relative paths resolve against the repo root, e.g. ``configs/eval/dev.yaml``,
+    so a config means the same file no matter where a command runs from.
+    """
     resolved = Path(path)
-    if not resolved.is_absolute() and not resolved.exists():
-        resolved = CONFIG_DIR / resolved
+    if not resolved.is_absolute():
+        resolved = REPO_ROOT / resolved
     try:
         return model.model_validate(load_yaml(resolved))
     except ConfigError:
@@ -62,7 +70,7 @@ class Secrets(BaseModel):
     hf_token: SecretStr | None = None
     hf_username: str | None = None
     wandb_api_key: SecretStr | None = None
-    wandb_project: str = "resolve-7b"
+    wandb_project: str = DEFAULT_WANDB_PROJECT
     kaggle_username: str | None = None
 
 
@@ -83,6 +91,6 @@ def load_secrets(env_file: Path | None = REPO_ROOT / ".env") -> Secrets:
         hf_token=SecretStr(v) if (v := get("HF_TOKEN")) else None,
         hf_username=get("HF_USERNAME"),
         wandb_api_key=SecretStr(v) if (v := get("WANDB_API_KEY")) else None,
-        wandb_project=get("WANDB_PROJECT") or "resolve-7b",
+        wandb_project=get("WANDB_PROJECT") or DEFAULT_WANDB_PROJECT,
         kaggle_username=get("KAGGLE_USERNAME"),
     )
