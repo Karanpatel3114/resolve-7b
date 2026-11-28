@@ -1,0 +1,334 @@
+{
+ "products": {
+  "1000000001": {
+   "name": "Desk Lamp",
+   "product_id": "1000000001",
+   "variants": {
+    "2000000001": {
+     "item_id": "2000000001",
+     "options": {
+      "color": "black",
+      "bulb": "LED"
+     },
+     "available": true,
+     "price": 40.0
+    },
+    "2000000002": {
+     "item_id": "2000000002",
+     "options": {
+      "color": "white",
+      "bulb": "LED"
+     },
+     "available": true,
+     "price": 42.0
+    },
+    "2000000003": {
+     "item_id": "2000000003",
+     "options": {
+      "color": "white",
+      "bulb": "halogen"
+     },
+     "available": false,
+     "price": 35.0
+    }
+   }
+  },
+  "1000000002": {
+   "name": "Water Bottle",
+   "product_id": "1000000002",
+   "variants": {
+    "2000000011": {
+     "item_id": "2000000011",
+     "options": {
+      "capacity": "500ml",
+      "material": "steel"
+     },
+     "available": true,
+     "price": 20.0
+    },
+    "2000000012": {
+     "item_id": "2000000012",
+     "options": {
+      "capacity": "1000ml",
+      "material": "steel"
+     },
+     "available": true,
+     "price": 25.0
+    }
+   }
+  }
+ },
+ "users": {
+  "ada_lane_1001": {
+   "user_id": "ada_lane_1001",
+   "name": {
+    "first_name": "Ada",
+    "last_name": "Lane"
+   },
+   "address": {
+    "address1": "1 Test Street",
+    "address2": "Unit 1",
+    "city": "Springfield",
+    "country": "USA",
+    "state": "IL",
+    "zip": "62701"
+   },
+   "email": "ada.lane@example.com",
+   "payment_methods": {
+    "credit_card_1001": {
+     "source": "credit_card",
+     "id": "credit_card_1001",
+     "brand": "visa",
+     "last_four": "1111"
+    },
+    "gift_card_1001": {
+     "source": "gift_card",
+     "id": "gift_card_1001",
+     "balance": 500.0
+    }
+   },
+   "orders": [
+    "#T1000001",
+    "#T1000002",
+    "#T1000005"
+   ]
+  },
+  "ben_cole_1002": {
+   "user_id": "ben_cole_1002",
+   "name": {
+    "first_name": "Ben",
+    "last_name": "Cole"
+   },
+   "address": {
+    "address1": "2 Test Avenue",
+    "address2": "Unit 1",
+    "city": "Shelbyville",
+    "country": "USA",
+    "state": "IN",
+    "zip": "46176"
+   },
+   "email": "ben.cole@example.com",
+   "payment_methods": {
+    "paypal_1002": {
+     "source": "paypal",
+     "id": "paypal_1002"
+    },
+    "credit_card_1002": {
+     "source": "credit_card",
+     "id": "credit_card_1002",
+     "brand": "mastercard",
+     "last_four": "2222"
+    }
+   },
+   "orders": [
+    "#T1000003",
+    "#T1000004"
+   ]
+  }
+ },
+ "orders": {
+  "#T1000001": {
+   "order_id": "#T1000001",
+   "user_id": "ada_lane_1001",
+   "address": {
+    "address1": "1 Test Street",
+    "address2": "Unit 1",
+    "city": "Springfield",
+    "country": "USA",
+    "state": "IL",
+    "zip": "62701"
+   },
+   "items": [
+    {
+     "name": "Desk Lamp",
+     "product_id": "1000000001",
+     "item_id": "2000000001",
+     "price": 40.0,
+     "options": {
+      "color": "black",
+      "bulb": "LED"
+     }
+    }
+   ],
+   "status": "pending",
+   "fulfillments": [],
+   "payment_history": [
+    {
+     "transaction_type": "payment",
+     "amount": 40.0,
+     "payment_method_id": "credit_card_1001"
+    }
+   ]
+  },
+  "#T1000002": {
+   "order_id": "#T1000002",
+   "user_id": "ada_lane_1001",
+   "address": {
+    "address1": "1 Test Street",
+    "address2": "Unit 1",
+    "city": "Springfield",
+    "country": "USA",
+    "state": "IL",
+    "zip": "62701"
+   },
+   "items": [
+    {
+     "name": "Desk Lamp",
+     "product_id": "1000000001",
+     "item_id": "2000000001",
+     "price": 40.0,
+     "options": {
+      "color": "black",
+      "bulb": "LED"
+     }
+    },
+    {
+     "name": "Water Bottle",
+     "product_id": "1000000002",
+     "item_id": "2000000011",
+     "price": 20.0,
+     "options": {
+      "capacity": "500ml",
+      "material": "steel"
+     }
+    }
+   ],
+   "status": "delivered",
+   "fulfillments": [
+    {
+     "tracking_id": [
+      "9000000002"
+     ],
+     "item_ids": [
+      "2000000001",
+      "2000000011"
+     ]
+    }
+   ],
+   "payment_history": [
+    {
+     "transaction_type": "payment",
+     "amount": 60.0,
+     "payment_method_id": "credit_card_1001"
+    }
+   ]
+  },
+  "#T1000003": {
+   "order_id": "#T1000003",
+   "user_id": "ben_cole_1002",
+   "address": {
+    "address1": "2 Test Avenue",
+    "address2": "Unit 1",
+    "city": "Shelbyville",
+    "country": "USA",
+    "state": "IN",
+    "zip": "46176"
+   },
+   "items": [
+    {
+     "name": "Water Bottle",
+     "product_id": "1000000002",
+     "item_id": "2000000011",
+     "price": 20.0,
+     "options": {
+      "capacity": "500ml",
+      "material": "steel"
+     }
+    }
+   ],
+   "status": "pending",
+   "fulfillments": [],
+   "payment_history": [
+    {
+     "transaction_type": "payment",
+     "amount": 20.0,
+     "payment_method_id": "paypal_1002"
+    }
+   ]
+  },
+  "#T1000004": {
+   "order_id": "#T1000004",
+   "user_id": "ben_cole_1002",
+   "address": {
+    "address1": "2 Test Avenue",
+    "address2": "Unit 1",
+    "city": "Shelbyville",
+    "country": "USA",
+    "state": "IN",
+    "zip": "46176"
+   },
+   "items": [
+    {
+     "name": "Water Bottle",
+     "product_id": "1000000002",
+     "item_id": "2000000012",
+     "price": 25.0,
+     "options": {
+      "capacity": "1000ml",
+      "material": "steel"
+     }
+    }
+   ],
+   "status": "delivered",
+   "fulfillments": [
+    {
+     "tracking_id": [
+      "9000000004"
+     ],
+     "item_ids": [
+      "2000000012"
+     ]
+    }
+   ],
+   "payment_history": [
+    {
+     "transaction_type": "payment",
+     "amount": 25.0,
+     "payment_method_id": "paypal_1002"
+    }
+   ]
+  },
+  "#T1000005": {
+   "order_id": "#T1000005",
+   "user_id": "ada_lane_1001",
+   "address": {
+    "address1": "1 Test Street",
+    "address2": "Unit 1",
+    "city": "Springfield",
+    "country": "USA",
+    "state": "IL",
+    "zip": "62701"
+   },
+   "items": [
+    {
+     "name": "Water Bottle",
+     "product_id": "1000000002",
+     "item_id": "2000000012",
+     "price": 25.0,
+     "options": {
+      "capacity": "1000ml",
+      "material": "steel"
+     }
+    }
+   ],
+   "status": "processed",
+   "fulfillments": [
+    {
+     "tracking_id": [
+      "9000000005"
+     ],
+     "item_ids": [
+      "2000000012"
+     ]
+    }
+   ],
+   "payment_history": [
+    {
+     "transaction_type": "payment",
+     "amount": 25.0,
+     "payment_method_id": "gift_card_1001"
+    }
+   ]
+  }
+ }
+}

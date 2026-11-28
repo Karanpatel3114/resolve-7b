@@ -59,7 +59,7 @@ Done when: Glaive data is filtered and converted, and thousands of validated, le
 - [x] M3.1 `feat(data): load Glaive function-calling v2 at a pinned revision`
 - [x] M3.2 `feat(formats): convert conversations to the base model's tool-call template`
 - [x] M3.3 `feat(data): filter Glaive conversations and write a data report`
-- [ ] M3.4 `feat(taskforge): add retail scenario templates`
+- [x] M3.4 `feat(taskforge): add retail scenario templates`
 - [ ] M3.5 `feat(taskforge): compute gold actions and expected final state with validation`
 - [ ] M3.6 `feat(taskforge): exclude test entities and near-duplicates of test tasks`
 - [ ] M3.7 `feat(taskforge): add airline scenario templates`
