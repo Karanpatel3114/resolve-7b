@@ -85,6 +85,15 @@ def test_litellm_args_map_sampling_settings(monkeypatch: pytest.MonkeyPatch) -> 
     assert "secret" not in str(cfg.public_settings())
 
 
+def test_extra_body_reaches_the_server(stub: StubServer) -> None:
+    env = registry.get_env_constructor("mock")()
+    stub.replies.append({"role": "assistant", "content": "Hello."})
+    no_think = {"chat_template_kwargs": {"enable_thinking": False}}
+    agent = make_agent(endpoint(stub.url, extra_body=no_think), env)
+    agent.generate_next_message(UserMessage(role="user", content="hi"), agent.get_init_state())
+    assert stub.requests[0]["chat_template_kwargs"] == {"enable_thinking": False}
+
+
 def test_agent_tool_call_round_trips_through_endpoint(stub: StubServer) -> None:
     env = registry.get_env_constructor("mock")()
     call = {"id": "c1", "type": "function", "function": {"name": "create_task", "arguments": "{}"}}

@@ -45,6 +45,10 @@ class EndpointConfig(StrictModel):
     max_tokens: int = Field(default=1024, gt=0)
     timeout_s: float = Field(default=120.0, gt=0)
     num_retries: int = Field(default=2, ge=0)
+    extra_body: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Extra vLLM request fields, e.g. chat_template_kwargs to turn thinking off.",
+    )
 
     def public_settings(self) -> dict[str, Any]:
         """Settings recorded with every trajectory (the API key itself is never stored)."""
@@ -65,6 +69,8 @@ class EndpointConfig(StrictModel):
             "timeout": self.timeout_s,
             "num_retries": self.num_retries,
         }
+        if self.extra_body:
+            args["extra_body"] = dict(self.extra_body)
         return args
 
 
