@@ -7,6 +7,7 @@ from pathlib import Path
 from tau2.registry import registry
 
 from resolve.clients import FakeAgent, FakeUser, ScriptedToolCall, ScriptedTurn
+from resolve.rewards import RewardConfig, score
 from resolve.rollout import (
     RolloutSettings,
     Trajectory,
@@ -68,3 +69,37 @@ def test_trajectories_round_trip_through_gzip_jsonl(tmp_path: Path) -> None:
     loaded = load_trajectories(path)
     assert loaded == [trajectory, trajectory]
     assert loaded[0].simulation_run().task_id == "create_task_1"
+
+
+class CrashingAgent(FakeAgent):
+    def __init__(self, exc: Exception, tools: list[object]) -> None:
+        super().__init__([ScriptedTurn(content="unused")], tools=tools)
+        self.exc = exc
+
+    def generate_next_message(self, message, state):  # type: ignore[no-untyped-def]
+        raise self.exc
+
+
+def run_crashing(exc: Exception) -> Trajectory:
+    return run_episode(
+        "mock",
+        mock_task(),
+        lambda env: CrashingAgent(exc, tools=env.get_tools()),
+        lambda env, task: FakeUser(["Please create my task.", "###STOP###"]),
+        seed=7,
+        agent_model="fake-agent",
+        user_model="fake-user",
+    )
+
+
+def test_agent_crash_keeps_transcript_and_scores_zero() -> None:
+    trajectory = run_crashing(ValueError("AssistantMessage must have content or tool calls"))
+    assert trajectory.termination_reason == "agent_error"
+    assert "must have content" in (trajectory.error or "")
+    assert [m.role for m in trajectory.simulation_run().messages] == ["assistant", "user"]
+    cfg = RewardConfig(invalid_call_penalty=0.05, invalid_call_penalty_cap=0.2, runaway_penalty=0.1)
+    assert score(trajectory, cfg).task_reward == 0.0
+
+
+def test_connection_failure_is_an_infrastructure_error() -> None:
+    assert run_crashing(ConnectionError("server down")).termination_reason == "infrastructure_error"

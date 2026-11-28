@@ -11,19 +11,29 @@ re-scored later without re-running any model.
 from __future__ import annotations
 
 import gzip
+import logging
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
+from litellm.exceptions import (
+    APIConnectionError,
+    ContextWindowExceededError,
+    InternalServerError,
+    ServiceUnavailableError,
+)
+from litellm.exceptions import Timeout as LiteLLMTimeout
 from pydantic import BaseModel, ConfigDict, Field
 from tau2.config import DEFAULT_MAX_ERRORS, DEFAULT_MAX_STEPS
-from tau2.data_model.simulation import SimulationRun
+from tau2.data_model.simulation import SimulationRun, TerminationReason
 from tau2.data_model.tasks import Task
 from tau2.environment.environment import Environment
-from tau2.orchestrator.orchestrator import Orchestrator
+from tau2.orchestrator.orchestrator import Orchestrator, Role
 from tau2.registry import registry
 
 from resolve.config import StrictModel
+
+logger = logging.getLogger(__name__)
 
 AgentFactory = Callable[[Environment], Any]
 UserFactory = Callable[[Environment, Task], Any]
@@ -49,6 +59,10 @@ class Trajectory(BaseModel):
     agent_model: str
     user_model: str
     simulation: dict[str, Any] = Field(description="tau2 SimulationRun, serialized")
+    agent_settings: dict[str, Any] = Field(default_factory=dict, description="Endpoint settings")
+    user_settings: dict[str, Any] = Field(default_factory=dict, description="Endpoint settings")
+    rollout_settings: dict[str, Any] = Field(default_factory=dict)
+    error: str | None = Field(default=None, description="Exception that ended the conversation")
 
     @property
     def termination_reason(self) -> str:
@@ -57,6 +71,25 @@ class Trajectory(BaseModel):
     def simulation_run(self) -> SimulationRun:
         """Rebuild tau2's typed SimulationRun (for its evaluator)."""
         return SimulationRun.model_validate(self.simulation)
+
+
+INFRASTRUCTURE_ERRORS = (
+    APIConnectionError,
+    InternalServerError,
+    ServiceUnavailableError,
+    LiteLLMTimeout,
+    ConnectionError,
+    TimeoutError,
+)
+
+
+def _error_reason(exc: Exception, to_role: Any) -> TerminationReason:
+    """Who is to blame for an exception that escaped the orchestrator."""
+    if isinstance(exc, ContextWindowExceededError):
+        return TerminationReason.CONTEXT_WINDOW_EXCEEDED
+    if isinstance(exc, INFRASTRUCTURE_ERRORS):
+        return TerminationReason.INFRASTRUCTURE_ERROR
+    return TerminationReason.USER_ERROR if to_role == Role.USER else TerminationReason.AGENT_ERROR
 
 
 def run_episode(
@@ -70,11 +103,19 @@ def run_episode(
     agent_model: str,
     user_model: str,
     settings: RolloutSettings | None = None,
+    agent_settings: dict[str, Any] | None = None,
+    user_settings: dict[str, Any] | None = None,
 ) -> Trajectory:
     """Run ``task`` once and return its trajectory.
 
     The agent and user are built from factories so their tools are bound to the
-    same fresh environment the orchestrator executes tool calls in.
+    same fresh environment the orchestrator executes tool calls in. tau2's
+    orchestrator gives both participants this trial's ``seed`` (it overrides any
+    seed in their settings) and keeps its default ``validate_communication=False``.
+
+    If the agent or user raises (an empty or malformed model reply, a dropped
+    connection, a context-window overflow), the conversation ends with the
+    matching termination reason and the partial transcript is kept; it scores 0.
     """
     settings = settings or RolloutSettings()
     environment: Environment = registry.get_env_constructor(domain)()
@@ -89,7 +130,15 @@ def run_episode(
         seed=seed,
         timeout=settings.timeout_s,
     )
-    simulation: SimulationRun = orchestrator.run()
+    error: str | None = None
+    try:
+        simulation: SimulationRun = orchestrator.run()
+    except Exception as exc:
+        error = repr(exc)
+        logger.warning("Conversation %s trial %d ended by %s", task.id, trial, error)
+        orchestrator.done = True
+        orchestrator.termination_reason = _error_reason(exc, orchestrator.to_role)
+        simulation = orchestrator._finalize()
     return Trajectory(
         domain=domain,
         task_id=task.id,
@@ -98,6 +147,10 @@ def run_episode(
         agent_model=agent_model,
         user_model=user_model,
         simulation=simulation.model_dump(mode="json"),
+        agent_settings=agent_settings or {},
+        user_settings=user_settings or {},
+        rollout_settings=settings.model_dump(),
+        error=error,
     )
 
 

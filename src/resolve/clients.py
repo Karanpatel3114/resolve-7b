@@ -30,7 +30,6 @@ from resolve.config import StrictModel
 
 # litellm's provider prefix for vLLM's OpenAI-compatible server.
 LITELLM_PROVIDER = "hosted_vllm"
-USER_STOP_TOKEN = "###STOP###"
 
 
 class EndpointConfig(StrictModel):
@@ -44,9 +43,12 @@ class EndpointConfig(StrictModel):
     temperature: float = 0.0
     top_p: float = 1.0
     max_tokens: int = Field(default=1024, gt=0)
-    seed: int | None = None
     timeout_s: float = Field(default=120.0, gt=0)
     num_retries: int = Field(default=2, ge=0)
+
+    def public_settings(self) -> dict[str, Any]:
+        """Settings recorded with every trajectory (the API key itself is never stored)."""
+        return self.model_dump(exclude={"api_key_env"})
 
     def litellm_model(self) -> str:
         return f"{LITELLM_PROVIDER}/{self.model}"
@@ -63,8 +65,6 @@ class EndpointConfig(StrictModel):
             "timeout": self.timeout_s,
             "num_retries": self.num_retries,
         }
-        if self.seed is not None:
-            args["seed"] = self.seed
         return args
 
 
@@ -158,7 +158,11 @@ class FakeAgent(HalfDuplexAgent[_FakeState]):
 
 
 class FakeUser(HalfDuplexUser[_FakeState]):
-    """A tau2 user that replays ``lines`` in order; a line containing ###STOP### ends the chat."""
+    """A tau2 user that replays ``lines`` in order.
+
+    tau2's orchestrator ends the conversation when a line contains ###STOP###
+    (or ###TRANSFER### / ###OUT-OF-SCOPE###), using its own stop check.
+    """
 
     def __init__(self, lines: Sequence[str]) -> None:
         super().__init__(instructions=None, tools=None)
@@ -176,10 +180,6 @@ class FakeUser(HalfDuplexUser[_FakeState]):
         state.seen.append(message)
         state.turn += 1
         return reply, state
-
-    @classmethod
-    def is_stop(cls, message: UserMessage) -> bool:
-        return message.content is not None and USER_STOP_TOKEN in message.content
 
     def set_seed(self, seed: int) -> None:  # scripted: nothing to seed
         return None

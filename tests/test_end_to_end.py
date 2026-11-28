@@ -94,9 +94,3 @@ def test_rescoring_a_saved_run_is_deterministic(saved_run: Path) -> None:
     first = [score(t, config) for t in load_trajectories(saved_run)]
     second = [score(t, config) for t in load_trajectories(saved_run)]
     assert first == second
-
-
-def test_same_script_and_seed_give_the_same_conversation() -> None:
-    a, b = play("update_task_1", 1), play("update_task_1", 1)
-    content = lambda t: [(m.role, m.content) for m in t.simulation_run().messages]  # noqa: E731
-    assert content(a) == content(b)

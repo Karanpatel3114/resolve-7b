@@ -23,6 +23,7 @@ from resolve.clients import (
     make_agent,
     make_user,
 )
+from resolve.rollout import run_episode
 
 
 class StubServer:
@@ -74,13 +75,14 @@ def endpoint(url: str, **kwargs: Any) -> EndpointConfig:
 
 def test_litellm_args_map_sampling_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TEST_KEY", "secret")
-    cfg = endpoint("http://x/v1", temperature=0.7, seed=3, api_key_env="TEST_KEY")
+    cfg = endpoint("http://x/v1", temperature=0.7, api_key_env="TEST_KEY")
     args = cfg.litellm_args()
     assert cfg.litellm_model() == "hosted_vllm/test-model"
     assert args["api_base"] == "http://x/v1"
     assert args["api_key"] == "secret"
-    assert (args["temperature"], args["seed"], args["num_retries"]) == (0.7, 3, 0)
-    assert "seed" not in endpoint("http://x/v1").litellm_args()
+    assert (args["temperature"], args["num_retries"]) == (0.7, 0)
+    assert "seed" not in args  # tau2's orchestrator sets the per-trial seed
+    assert "secret" not in str(cfg.public_settings())
 
 
 def test_agent_tool_call_round_trips_through_endpoint(stub: StubServer) -> None:
@@ -134,14 +136,30 @@ def test_fake_agent_replays_script_then_errors() -> None:
         agent.generate_next_message(UserMessage(role="user", content="?"), state)
 
 
-def test_fake_user_stops_on_stop_token() -> None:
+def test_fake_user_replays_lines_then_errors() -> None:
     user = FakeUser(["Please help.", "Thanks! ###STOP###"])
     state = user.get_init_state()
     msg = AssistantMessage(role="assistant", content="Hello")
     first, state = user.generate_next_message(msg, state)
     second, state = user.generate_next_message(msg, state)
-    assert not FakeUser.is_stop(first)
-    assert FakeUser.is_stop(second)
+    assert (first.content, second.content) == ("Please help.", "Thanks! ###STOP###")
+    with pytest.raises(ScriptExhaustedError):
+        user.generate_next_message(msg, state)
+
+
+def test_trial_seed_reaches_the_model_server(stub: StubServer) -> None:
+    stub.replies.append({"role": "assistant", "content": "Done."})
+    task = registry.get_tasks_loader("mock")()[0]
+    run_episode(
+        "mock",
+        task,
+        lambda env: make_agent(endpoint(stub.url), env),
+        lambda env, t: FakeUser(["Hi, I need help.", "###STOP###"]),
+        seed=4242,
+        agent_model="agent",
+        user_model="fake",
+    )
+    assert stub.requests[0]["seed"] == 4242
 
 
 def test_scripted_turn_needs_exactly_one_of_text_or_tools() -> None:
