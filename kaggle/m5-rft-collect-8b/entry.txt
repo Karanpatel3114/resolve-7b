@@ -1,5 +1,5 @@
-python -m resolve.taskforge --domain retail --n 300 --seed 1 --out data/processed/tasks/retail_synth_s1_n300.jsonl
-python -m resolve.taskforge --domain airline --n 300 --seed 1 --out data/processed/tasks/airline_synth_s1_n300.jsonl
+!python -m resolve.taskforge --domain retail --n 300 --seed 1 --out data/processed/tasks/retail_synth_s1_n300.jsonl
+!python -m resolve.taskforge --domain airline --n 300 --seed 1 --out data/processed/tasks/airline_synth_s1_n300.jsonl
 python -m resolve.run --config configs/rft/collect_fit_8b.yaml --servers configs/serve/qwen3_t4x2_sft_input.yaml --vllm $VLLM_BIN --out $OUT/collect-fit-8b
 python -m resolve.run --config configs/rft/collect_synth_8b.yaml --servers configs/serve/qwen3_t4x2_sft_input.yaml --vllm $VLLM_BIN --out $OUT/collect-synth-8b
 python -m resolve.rft --runs $OUT/collect-fit-8b $OUT/collect-synth-8b --pools data/processed/tasks/retail_synth_s1_n300.jsonl data/processed/tasks/airline_synth_s1_n300.jsonl --out $OUT/rft-8b.jsonl.gz --max-per-task 2
