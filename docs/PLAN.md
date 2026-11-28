@@ -28,7 +28,7 @@ M0.1 is the repository's first commit, made directly on `main`. Create `m0-boots
 - [x] M0.2 `build: initialize uv project with Python 3.12, ruff, mypy and pytest`
 - [x] M0.3 `build: add tau2-bench as a pinned dependency with a mock-domain test`
 - [x] M0.4 `chore: add env example and YAML config loading`
-- [ ] M0.5 `ci: add GitHub Actions workflow for checks`
+- [x] M0.5 `ci: add GitHub Actions workflow for checks`
 - [ ] M0.6 `docs: add README skeleton, MIT license and credits`
 
 ## M1: Clients, rollouts and rewards (branch `m1-foundations`)
