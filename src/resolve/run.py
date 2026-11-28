@@ -68,6 +68,10 @@ class Protocol(StrictModel):
     """Conditions identical for every system we compare (evaluation rules)."""
 
     simulator: clients.EndpointConfig
+    request_timeout_s: float = Field(
+        gt=0, description="Per-request timeout for agent and simulator; must never bind normally"
+    )
+    num_retries: int = Field(ge=0, description="Client retries per request (agent and simulator)")
     rollout: RolloutSettings
     seed: int = Field(description="Trial t uses seed + t")
     trials: int = Field(gt=0)
@@ -109,10 +113,16 @@ def load_eval_config(path: str | Path) -> EvalConfig:
     overridden = PROTOCOL_ONLY_KEYS & raw.keys()
     if overridden:
         raise ConfigError(f"{path} sets {sorted(overridden)}, which only the protocol may set")
+    timing = {"timeout_s", "num_retries"} & set(raw.get("agent") or {})
+    if timing:
+        raise ConfigError(f"{path} sets agent {sorted(timing)}, which only the protocol may set")
     protocol_path = raw.pop("protocol", DEFAULT_PROTOCOL)
     protocol = load_config(protocol_path, Protocol)
+    timing_values = {"timeout_s": protocol.request_timeout_s, "num_retries": protocol.num_retries}
+    if isinstance(raw.get("agent"), dict):
+        raw["agent"] = {**raw["agent"], **timing_values}
     merged = {
-        "user": protocol.simulator,
+        "user": protocol.simulator.model_copy(update=timing_values),
         "rollout": protocol.rollout,
         "seed": protocol.seed,
         "rewards": protocol.rewards,

@@ -10,4 +10,4 @@ agent:
   max_tokens: 1024
   extra_body:
     chat_template_kwargs: {enable_thinking: false}
-concurrency: 12
+concurrency: 8                    # fits the agent's KV cache on one T4 (D-026)

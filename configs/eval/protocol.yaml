@@ -7,6 +7,8 @@ simulator:
   temperature: 0.0
   top_p: 1.0
   max_tokens: 512
+request_timeout_s: 600                       # agent and simulator; generous so slow T4s never cut a
+num_retries: 1                               # conversation short (D-026). A timeout signals a hang.
 rollout:
   max_steps: 200                             # tau2-bench defaults
   max_errors: 10

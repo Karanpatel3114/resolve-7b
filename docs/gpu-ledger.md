@@ -12,3 +12,4 @@ Every GPU job gets one line, added right after it ends (see .claude/rules/comput
 |---|---|---|---|---|---|---|
 | 2026-11-28 | M2.2 smoke: vLLM agent + simulator, 3 retail + 3 airline train tasks, 1 trial | Kaggle, 2x T4 | 0.2 (12.3 min session) | ~29.8 (estimated; check Kaggle settings) | Pipeline works end to end: 6 conversations, 0 runner errors, 0 invalid calls; retail 2/3, airline 1/3 | `8be7f1b` |
 | 2026-11-28 | M2.6 BFCL subset baseline: base 8B (AWQ) and base 1.7B, 400 questions each | Kaggle, 2x T4 | 0.2 (12.8 min session) | ~29 (estimated) | 8B 0.935, 1.7B 0.900 overall accuracy, 0 errors | `57909ba` |
+| 2026-11-28 | M2.4 dev baseline, base 8B and 1.7B (first run, superseded) | Kaggle, 2x T4 | 3.8 | ~22 (estimated) | Completed, but client timeouts cut 38/120 8B and 13/120 1.7B conversations; superseded by a re-run under D-026 | `fb9df83` |
