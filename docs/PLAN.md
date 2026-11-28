@@ -37,7 +37,7 @@ Done when: a full conversation runs on τ²-bench's mock domain with fake models
 - [x] M1.1 `feat(clients): add OpenAI-compatible agent and user clients with fakes`
 - [x] M1.2 `feat(rollout): run a conversation in a tau2 environment and save the trajectory`
 - [x] M1.3 `feat(rewards): wrap the tau2 evaluator and add documented format penalties`
-- [ ] M1.4 `feat(evaluate): compute pass^1, pass^k, violation and invalid-call rates with confidence intervals`
+- [x] M1.4 `feat(evaluate): compute pass^1, pass^k, violation and invalid-call rates with confidence intervals`
 - [ ] M1.5 `test(rollout): add end-to-end mock-domain tests with fake agent and user`
 - [ ] M1.6 `docs(decisions): record the reward design`
 
