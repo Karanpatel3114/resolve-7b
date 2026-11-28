@@ -1,0 +1,18 @@
+{
+  "name": "bfcl-subset",
+  "bfcl_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "model": "agent",
+  "simple": {
+    "n": 200,
+    "accuracy": 0.94
+  },
+  "multiple": {
+    "n": 200,
+    "accuracy": 0.93
+  },
+  "overall": {
+    "n": 400,
+    "accuracy": 0.935
+  },
+  "errors": 0
+}

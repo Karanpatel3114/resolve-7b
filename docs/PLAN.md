@@ -50,7 +50,7 @@ Done when: models and the simulator are chosen and pinned, and both base models 
 - [x] M2.3 `feat(eval): fix the simulator config and carve the dev pool`
 - [ ] M2.4 `chore(eval): record base-model results on the dev pool` **(Kaggle)**
 - [ ] M2.5 `chore(eval): record the baseline checkpoint on official test splits and telecom` **(Kaggle)**
-- [ ] M2.6 `chore(eval): record the BFCL subset baseline` **(Kaggle)**
+- [x] M2.6 `chore(eval): record the BFCL subset baseline` **(Kaggle)**
 - [ ] M2.7 `docs(eval): record baseline results and failure analysis`
 
 ## M3: Data and synthetic tasks (branch `m3-data`)

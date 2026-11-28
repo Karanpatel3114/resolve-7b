@@ -1,0 +1,13 @@
+# M2.5: base model (no training) at the baseline checkpoint: official TEST splits for retail and
+# airline, plus telecom as the unseen domain. Full protocol. Runs only with --allow-test.
+name: m2-test-base-1p7b
+domains: [retail, airline, telecom]
+split: test
+agent:
+  model: agent
+  base_url: http://127.0.0.1:8000/v1
+  temperature: 0.0
+  max_tokens: 1024
+  extra_body:
+    chat_template_kwargs: {enable_thinking: false}
+concurrency: 12
