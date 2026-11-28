@@ -1,0 +1,42 @@
+# Data, splits and licenses
+
+## τ²-bench (environments, tasks, rewards)
+- **Source:** `sierra-research/tau2-bench` on GitHub, MIT license. Install it at a pinned commit (record it in `pyproject.toml` and docs/decisions.md).
+- **What we use:** domain databases, tools and policies; the official task splits; the evaluator; and the Gymnasium interface.
+- **Official splits** (confirm the counts against the pinned commit in M0.3):
+
+| Domain | Train | Test | Base (all) | Our use |
+|---|---|---|---|---|
+| Retail | 74 | 40 | 114 | Train on train, test on test |
+| Airline | 30 | 20 | 50 | Train on train, test on test |
+| Telecom | (not used) | official test | — | Out-of-domain test only |
+
+- **Dev pool:** carved from the train splits plus synthetic tasks, fixed in M2.3 and used for all tuning.
+- **Credit:** Barres et al., 2025 (τ²-bench) and Yao et al., 2024 (τ-bench). Use the citations from the τ²-bench README.
+
+## Glaive function-calling v2 (SFT warm-up)
+- **Source:** `glaiveai/glaive-function-calling-v2` on the Hugging Face Hub, Apache 2.0. Pin the revision.
+- **Processing:** filter out malformed calls, very short or very long conversations and duplicates, then convert to the base model's tool-call chat template. The filter report is saved with counts.
+- **Credit:** Glaive AI, in the README and model card.
+
+## Synthetic tasks (taskforge)
+- Generated on the Mac from τ²-bench's synthetic domain databases and policies with deterministic templates. No LLM is used.
+- Every task has a gold action sequence and an expected final state, validated by τ²-bench's evaluator (the gold sequence must earn reward 1).
+- **Leakage protection:** test-split entity IDs are excluded, a near-duplicate check runs against test-split instructions, and the generator version, seed and dedupe report are saved with each pool.
+- Released under this repository's license.
+
+## Rejection-sampled trajectories
+- Produced by our own open models acting in τ²-bench environments against the open user simulator. Only fully successful conversations are kept.
+- Stored compressed in a private Hugging Face dataset repo, never in git.
+
+## Models (chosen in M2.1)
+| Role | Requirements |
+|---|---|
+| Base agent | 7-8B instruction model with native tool calling, Apache 2.0 or MIT, fits QLoRA on a T4 |
+| Small RL model | 1.5-4B from a compatible family, Apache 2.0 or MIT (check every size: some families license sizes differently) |
+| User simulator | An open model, Apache 2.0 or MIT, that fits one T4 with vLLM, fixed for every evaluation |
+
+## Never allowed
+- Real customer data, scraped data or government data.
+- Outputs from Gemini, OpenAI or any closed model (their terms restrict using outputs to build models), as a teacher, judge, simulator or data generator.
+- Any test-split task content in training, tuning or task generation.

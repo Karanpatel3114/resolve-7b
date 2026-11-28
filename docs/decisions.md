@@ -1,0 +1,47 @@
+# Decision log
+
+One entry per choice with real alternatives. Newest at the bottom. Format: context, decision, alternatives, consequences.
+
+## D-001: τ²-bench as the environment and benchmark
+- **Decision:** use τ²-bench (MIT): realistic policies, tools and databases, verifiable grading by final state, official train/test splits, and a Gymnasium interface for RL.
+- **Alternatives:** building our own simulator (no external credibility); web-agent benchmarks (too heavy for free GPUs).
+- **Consequences:** a recognized benchmark and verifiable rewards. Small test splits need confidence intervals.
+
+## D-002: An open user simulator, never a closed API
+- **Decision:** the simulated customer is an open, permissively licensed model we serve with vLLM, fixed for every evaluation.
+- **Alternatives:** GPT or Gemini as the simulator (the default in many papers), which costs money and whose terms restrict using outputs to build models.
+- **Consequences:** legally clean and free. Absolute scores aren't comparable with leaderboard entries that used other simulators.
+
+## D-003: Three training stages
+- **Decision:** SFT warm-up, then rejection-sampling fine-tuning on verified successes, then multi-turn GRPO.
+- **Alternatives:** RL from the base model (unstable and slow to start); SFT only (no learning from experience).
+- **Consequences:** each stage is measured separately, so the README shows what each one adds.
+
+## D-004: Kaggle's two T4 GPUs: agent on one, simulator on the other
+- **Decision:** GPU 0 runs the agent (serving or training) and GPU 1 runs the simulator, with fp16 and QLoRA (T4s have no bf16).
+- **Alternatives:** Northeastern's Explorer GPUs (the owner chose not to use them); Colab (one GPU, kept as the fallback).
+- **Consequences:** about 30 free GPU hours a week, so runs are budgeted per milestone.
+
+## D-005: RL on a smaller model
+- **Decision:** multi-turn RL runs on a 1.5-4B model. The 7-8B model gets SFT and rejection-sampling fine-tuning. 7-8B RL is a stretch goal.
+- **Consequences:** RL fits free GPUs alongside the simulator. The README reports both models honestly.
+
+## D-006: Synthetic tasks from deterministic templates
+- **Decision:** taskforge builds tasks from the domain databases and policies, with gold actions validated by τ²-bench's evaluator, and with leakage exclusion against the test split.
+- **Alternatives:** LLM-written tasks (harder to verify, and a leakage risk).
+- **Consequences:** thousands of verifiable tasks with no licensing questions.
+
+## D-007: The demo runs the small RL model on CPU
+- **Decision:** a free Hugging Face CPU Space runs the small model as a Q4 GGUF with llama.cpp. The 7-8B results are shown through evaluation and recorded runs.
+- **Consequences:** an always-on, free demo with honest latency.
+
+## D-008: Weights & Biases for run tracking
+- **Decision:** the free tier logs configs, commits, reward curves and dev metrics. Small result files are also committed to the repo.
+
+## D-009: One commit per task, one pull request per milestone
+- **Decision:** the same git practice as JoinPilot and SentinelDesk.
+
+## D-010: Free compute only (Kaggle T4s, with free Colab as fallback)
+- **Context:** a plan to use Colab A100s through a Google AI Pro subscription was dropped, because the subscription couldn't be verified.
+- **Decision:** all GPU work runs on Kaggle's free T4s, with free Colab as the fallback. The 7-8B model gets SFT and rejection-sampling fine-tuning. Multi-turn RL runs on the small model (D-005). No paid compute of any kind.
+- **Consequences:** about 90 GPU hours over about 4 weeks, tracked in docs/gpu-ledger.md. If free A100 access appears later, 7-8B RL can be added as an extra milestone without changing anything else.
