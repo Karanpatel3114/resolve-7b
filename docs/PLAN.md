@@ -56,7 +56,7 @@ Done when: models and the simulator are chosen and pinned, and both base models 
 ## M3: Data and synthetic tasks (branch `m3-data`)
 Done when: Glaive data is filtered and converted, and thousands of validated, leakage-checked synthetic tasks exist for retail and airline.
 
-- [ ] M3.1 `feat(data): load Glaive function-calling v2 at a pinned revision`
+- [x] M3.1 `feat(data): load Glaive function-calling v2 at a pinned revision`
 - [ ] M3.2 `feat(formats): convert conversations to the base model's tool-call template`
 - [ ] M3.3 `feat(data): filter Glaive conversations and write a data report`
 - [ ] M3.4 `feat(taskforge): add retail scenario templates`

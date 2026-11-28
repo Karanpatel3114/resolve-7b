@@ -16,7 +16,8 @@
 - **Credit:** Barres et al., 2025 (τ²-bench) and Yao et al., 2024 (τ-bench). Use the citations from the τ²-bench README.
 
 ## Glaive function-calling v2 (SFT warm-up)
-- **Source:** `glaiveai/glaive-function-calling-v2` on the Hugging Face Hub, Apache 2.0. Pin the revision.
+- **Source:** `glaiveai/glaive-function-calling-v2` on the Hugging Face Hub, Apache 2.0, pinned at revision `e7f4b645` (file SHA-256 `e9b5d671…`), downloaded to gitignored `data/raw/glaive/` by `uv run python -m resolve.glaive`.
+- **Parsing:** 112,960 records; 112,818 parse into typed conversations (tools from the system prompt, user / assistant / tool turns, tool calls with JSON arguments). 142 (0.13%) have malformed function calls in the source and are dropped, never repaired by guessing.
 - **Processing:** filter out malformed calls, very short or very long conversations and duplicates, then convert to the base model's tool-call chat template. The filter report is saved with counts.
 - **Credit:** Glaive AI, in the README and model card.
 
