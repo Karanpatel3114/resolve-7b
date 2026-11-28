@@ -60,7 +60,7 @@ Done when: Glaive data is filtered and converted, and thousands of validated, le
 - [x] M3.2 `feat(formats): convert conversations to the base model's tool-call template`
 - [x] M3.3 `feat(data): filter Glaive conversations and write a data report`
 - [x] M3.4 `feat(taskforge): add retail scenario templates`
-- [ ] M3.5 `feat(taskforge): compute gold actions and expected final state with validation`
+- [x] M3.5 `feat(taskforge): compute gold actions and expected final state with validation`
 - [ ] M3.6 `feat(taskforge): exclude test entities and near-duplicates of test tasks`
 - [ ] M3.7 `feat(taskforge): add airline scenario templates`
 - [ ] M3.8 `chore(data): generate synthetic task pools and publish them privately`
