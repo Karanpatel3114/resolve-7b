@@ -1,0 +1,16 @@
+# M5: rejection sampling with the SFT 8B agent on TRAINING tasks only (fit). Sampling temperature
+# gives varied attempts; resolve.rft keeps verified successes. Simulator and limits: the protocol.
+name: m5-collect-fit-8b
+domains: [retail, airline]
+split: fit
+trials: 4
+ks: [1]
+agent:
+  model: sft
+  base_url: http://127.0.0.1:8000/v1
+  temperature: 0.8
+  top_p: 0.95
+  max_tokens: 1024
+  extra_body:
+    chat_template_kwargs: {enable_thinking: false}
+concurrency: 12

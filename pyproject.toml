@@ -59,6 +59,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 "tests/test_taskforge_cli.py" = ["E501"]
 "tests/test_taskforge_properties.py" = ["E501"]
 "tests/test_sft.py" = ["E501"]
+"tests/test_rft.py" = ["E501"]
 "tests/test_bfcl.py" = ["E501"]
 
 [tool.mypy]

@@ -78,7 +78,7 @@ Done when: the 7-8B and small models have SFT adapters on the Hub and dev result
 ## M5: Rejection-sampling fine-tuning (branch `m5-rft`)
 Done when: verified successful conversations are collected and the RFT models beat SFT on dev, or the result is documented honestly.
 
-- [ ] M5.1 `feat(rl): add a rejection-sampling job that keeps verified successes`
+- [x] M5.1 `feat(rl): add a rejection-sampling job that keeps verified successes`
 - [ ] M5.2 `chore(train): collect verified successes and report acceptance rates` **(Kaggle)**
 - [ ] M5.3 `chore(train): fine-tune on verified successes` **(Kaggle)**
 - [ ] M5.4 `chore(eval): compare base, SFT and RFT on the dev pool` **(Kaggle)**
