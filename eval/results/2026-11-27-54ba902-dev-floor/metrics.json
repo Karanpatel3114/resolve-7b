@@ -1,0 +1,66 @@
+{
+  "airline": {
+    "domain": "airline",
+    "n_tasks": 10,
+    "trials_per_task": 1,
+    "pass_hat": {
+      "1": {
+        "value": 0.5,
+        "low": 0.2,
+        "high": 0.8
+      }
+    },
+    "policy_violation_rate": {
+      "value": 0.5,
+      "low": 0.2,
+      "high": 0.8
+    },
+    "invalid_call_rate": null,
+    "tool_error_rate": null,
+    "avg_agent_turns": {
+      "value": 1.0,
+      "low": 1.0,
+      "high": 1.0
+    },
+    "transfer_rate": {
+      "value": 0.0,
+      "low": 0.0,
+      "high": 0.0
+    },
+    "endings": {
+      "user_stop": 10
+    }
+  },
+  "retail": {
+    "domain": "retail",
+    "n_tasks": 20,
+    "trials_per_task": 1,
+    "pass_hat": {
+      "1": {
+        "value": 0.05,
+        "low": 0.0,
+        "high": 0.15
+      }
+    },
+    "policy_violation_rate": {
+      "value": 0.95,
+      "low": 0.85,
+      "high": 1.0
+    },
+    "invalid_call_rate": null,
+    "tool_error_rate": null,
+    "avg_agent_turns": {
+      "value": 1.0,
+      "low": 1.0,
+      "high": 1.0
+    },
+    "transfer_rate": {
+      "value": 0.0,
+      "low": 0.0,
+      "high": 0.0
+    },
+    "endings": {
+      "user_stop": 20
+    }
+  }
+}

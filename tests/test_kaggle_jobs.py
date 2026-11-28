@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 
@@ -30,25 +31,33 @@ def test_metadata_is_private_gpu_and_internet(job) -> None:  # type: ignore[no-u
     assert meta["code_file"] == "job.py"
 
 
+def _render_module():  # type: ignore[no-untyped-def]
+    spec = importlib.util.spec_from_file_location("render", KAGGLE / "render.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @pytest.mark.parametrize("job", JOBS, ids=lambda p: p.name)
 def test_entry_references_existing_configs_and_renders(job) -> None:  # type: ignore[no-untyped-def]
-    entry = (job / "entry.txt").read_text().strip()
+    entry = (job / "entry.txt").read_text()
     for path in re.findall(r"configs/\S+\.yaml", entry):
         assert (REPO_ROOT / path).is_file(), path
-    rendered = (
-        (KAGGLE / "job_template.py")
-        .read_text()
-        .replace("__RESOLVE_COMMIT__", "0" * 40)
-        .replace("__ENTRY__", entry)
-    )
-    assert "__" + "RESOLVE_COMMIT__" not in rendered
+    rendered = _render_module().render(job.name, "0" * 40)
+    assert "__" + "RESOLVE_COMMIT__" not in rendered and "__" + "ENTRIES__" not in rendered
     compile(rendered, f"{job.name}/job.py", "exec")
+    namespace: dict[str, object] = {}
+    exec(rendered.split("def sh(")[0], namespace)  # constants only; runs nothing
+    entries = namespace["ENTRIES"]
+    assert isinstance(entries, list) and entries
+    assert all(e.startswith("python -m resolve.") for e in entries)
 
 
 def test_job_files_contain_no_secrets() -> None:
     pattern = re.compile(r"KGAT_[0-9a-f]{8,}|hf_[A-Za-z0-9]{30,}|WANDB_API_KEY\s*=")
     for path in KAGGLE.rglob("*"):
-        if path.is_file():
+        if path.is_file() and "__pycache__" not in path.parts:
             assert not pattern.search(path.read_text()), path
 
 
@@ -57,3 +66,12 @@ def test_repo_serve_and_eval_configs_load() -> None:
     assert servers.agent.gpu != servers.user.gpu
     smoke = load_eval_config("configs/eval/m2_smoke.yaml")
     assert smoke.split != "test"
+
+
+def test_every_serve_config_uses_the_same_simulator() -> None:
+    sims = {
+        p.name: load_config(p, ServersConfig).user
+        for p in sorted((REPO_ROOT / "configs" / "serve").glob("*.yaml"))
+    }
+    assert len(sims) >= 2
+    assert len({s.model_dump_json() for s in sims.values()}) == 1, sims

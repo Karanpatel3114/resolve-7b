@@ -1,0 +1,2 @@
+python -m resolve.run --config configs/eval/m2_dev_8b.yaml --servers configs/serve/qwen3_t4x2.yaml --vllm $VLLM_BIN --out $OUT/dev-base-8b
+python -m resolve.run --config configs/eval/m2_dev_1p7b.yaml --servers configs/serve/qwen3_1p7b_t4x2.yaml --vllm $VLLM_BIN --out $OUT/dev-base-1p7b

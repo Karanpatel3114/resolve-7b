@@ -1,0 +1,23 @@
+# Kaggle 2x T4: the small RL model as agent on GPU 0 (fp16), the same fixed simulator on GPU 1. See D-014.
+agent:
+  model: Qwen/Qwen3-1.7B
+  revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+  served_model_name: agent
+  gpu: 0
+  port: 8000
+  dtype: half
+  max_model_len: 16384
+  gpu_memory_utilization: 0.90
+  max_num_seqs: 16
+  tool_call_parser: hermes
+user:
+  model: Qwen/Qwen3-4B-Instruct-2507
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+  served_model_name: user-simulator
+  gpu: 1
+  port: 8001
+  dtype: half
+  max_model_len: 16384
+  gpu_memory_utilization: 0.90
+  max_num_seqs: 16
+startup_timeout_s: 1800

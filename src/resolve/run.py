@@ -313,6 +313,23 @@ def with_servers(config: EvalConfig, servers: ServersConfig) -> EvalConfig:
     )
 
 
+REFUSAL = "I'm sorry, but I can't help with that request."
+
+
+def floor_factories() -> tuple[Callable[[clients.EndpointConfig], AgentFactory], Any]:
+    """An agent that refuses everything and a user who leaves: the do-nothing floor."""
+
+    def agent(_: clients.EndpointConfig) -> AgentFactory:
+        return lambda env: clients.FakeAgent(
+            [clients.ScriptedTurn(content=REFUSAL)], tools=env.get_tools()
+        )
+
+    def user(_: clients.EndpointConfig) -> UserFactory:
+        return lambda env, task: clients.FakeUser(["I need help with my request.", "###STOP###"])
+
+    return agent, user
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--config", required=True)
@@ -320,9 +337,19 @@ def main() -> None:
     parser.add_argument("--allow-test", action="store_true")
     parser.add_argument("--servers", help="configs/serve/*.yaml: launch vLLM servers first")
     parser.add_argument("--vllm", help="Path to the vllm executable (with --servers)")
+    parser.add_argument(
+        "--floor", action="store_true", help="Score an always-refuse agent instead (no models)"
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     config = load_eval_config(args.config)
+    if args.floor:
+        agent, user = floor_factories()
+        floor = config.model_copy(
+            update={"name": f"{config.name}-always-refuse-floor", "trials": 1, "ks": [1]}
+        )
+        run(floor, args.out, allow_test=args.allow_test, agent_factory=agent, user_factory=user)
+        return
     if args.servers is None:
         run(config, args.out, allow_test=args.allow_test)
         return

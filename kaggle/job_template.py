@@ -15,7 +15,7 @@ VLLM_VERSION = "0.34.0"
 WORK = Path("/tmp/resolve-7b")  # outside /kaggle/working so it isn't saved as output
 VLLM_ENV = Path("/tmp/vllm-env")
 OUT = Path("/kaggle/working/results")
-ENTRY = "__ENTRY__"  # e.g. python -m resolve.run --config ... --servers ... --vllm ...
+ENTRIES: list[str] = __ENTRIES__  # package commands from the job's entry.txt, one per line
 
 
 def sh(cmd: str, **kwargs: object) -> None:
@@ -43,5 +43,13 @@ env = {
     "OUT": str(OUT),
 }
 sh("uv run python -m resolve.tau2_data", cwd=WORK, env=env)
-sh(f"uv run {ENTRY}", cwd=WORK, env=env)
+failed = []
+for entry in ENTRIES:  # later commands still run if an earlier one fails
+    try:
+        sh(f"uv run {entry}", cwd=WORK, env=env)
+    except subprocess.CalledProcessError as exc:
+        print(f"FAILED ({exc.returncode}): {entry}", flush=True)
+        failed.append(entry)
 print("Job finished; results in", OUT, flush=True)
+if failed:
+    raise SystemExit(f"{len(failed)} of {len(ENTRIES)} commands failed")
