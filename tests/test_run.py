@@ -9,8 +9,9 @@ from typing import Any
 import pytest
 
 from resolve.clients import EndpointConfig, FakeAgent, FakeUser, ScriptedToolCall, ScriptedTurn
+from resolve.config import ConfigError
 from resolve.rollout import load_trajectories
-from resolve.run import EvalConfig, SplitNotAllowedError, run
+from resolve.run import EvalConfig, SplitNotAllowedError, load_eval_config, run
 
 GOLD = ScriptedToolCall(
     name="create_task", arguments={"user_id": "user_1", "title": "Important Meeting"}
@@ -90,3 +91,29 @@ def test_crashes_count_as_failures(tmp_path: Path) -> None:
 def test_test_split_needs_explicit_permission(tmp_path: Path) -> None:
     with pytest.raises(SplitNotAllowedError):
         run(config(domains=["retail"], split="test"), tmp_path)
+
+
+def test_protocol_fills_fixed_conditions_and_cannot_be_overridden(tmp_path: Path) -> None:
+    cfg = load_eval_config("configs/eval/m2_smoke.yaml")
+    assert cfg.user.model == "user-simulator" and cfg.user.temperature == 0.0
+    assert cfg.seed == 1000 and cfg.rollout.max_steps == 200
+    assert cfg.protocol == "configs/eval/protocol.yaml"
+    assert cfg.trials == 1  # smoke runs may shrink trials, never change the simulator
+
+    sneaky = tmp_path / "sneaky.yaml"
+    sneaky.write_text(
+        "name: x\ndomains: [mock]\nsplit: all\nseed: 1\n"
+        "agent: {model: a, base_url: 'http://x/v1'}\n"
+    )
+    with pytest.raises(ConfigError, match="only the protocol may set"):
+        load_eval_config(sneaky)
+
+
+def test_protocol_defaults_match_eval_plan() -> None:
+    cfg = load_eval_config("configs/eval/m2_smoke.yaml")
+    from resolve.config import load_config
+    from resolve.run import Protocol
+
+    protocol = load_config("configs/eval/protocol.yaml", Protocol)
+    assert protocol.trials == 4 and protocol.ks == [1, 4]
+    assert cfg.rewards == protocol.rewards

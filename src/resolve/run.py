@@ -14,8 +14,13 @@ between the agent endpoint and the user-simulator endpoint, scores it with
 - ``metrics.json`` / ``metrics.md``: per-domain pass^k and rates with 95% CIs
 - ``config.yaml`` and ``run_info.json``: exactly what ran, at which commits
 
-The official test split only runs with ``--allow-test`` (milestone checkpoints
-and the final run). Crashed conversations are counted as failures.
+Fixed evaluation conditions (simulator endpoint, rollout limits, seeds,
+reward config) come only from the shared protocol file
+(``configs/eval/protocol.yaml``); an eval config may not set them, so every
+system faces the same simulator. Splits: tau2's official ones, ``all``, or our
+``dev`` / ``fit`` pools (``configs/splits/dev_pool.yaml``). The official test
+split only runs with ``--allow-test`` (milestone checkpoints and the final run).
+Crashed conversations are counted as failures.
 """
 
 from __future__ import annotations
@@ -36,7 +41,7 @@ from tau2.data_model.tasks import Task
 from tau2.registry import registry
 
 from resolve import clients
-from resolve.config import StrictModel, load_config
+from resolve.config import ConfigError, StrictModel, load_config, load_yaml
 from resolve.evaluate import DomainMetrics, EpisodeSummary, aggregate, summarize_episode
 from resolve.paths import REPO_ROOT
 from resolve.rewards import RewardConfig, RewardResult, score
@@ -48,11 +53,25 @@ from resolve.rollout import (
     run_episode,
     save_trajectories,
 )
+from resolve.splits import load_dev_pool
 from resolve.tau2_data import TAU2_COMMIT
 from resolve.vllm_servers import ServersConfig, launch, stop
 
 logger = logging.getLogger(__name__)
 TEST_SPLIT = "test"
+DEFAULT_PROTOCOL = "configs/eval/protocol.yaml"
+PROTOCOL_ONLY_KEYS = frozenset({"user", "rollout", "seed", "rewards"})
+
+
+class Protocol(StrictModel):
+    """Conditions identical for every system we compare (evaluation rules)."""
+
+    simulator: clients.EndpointConfig
+    rollout: RolloutSettings
+    seed: int = Field(description="Trial t uses seed + t")
+    trials: int = Field(gt=0)
+    ks: list[int]
+    rewards: str
 
 
 class EvalConfig(StrictModel):
@@ -60,7 +79,7 @@ class EvalConfig(StrictModel):
 
     name: str
     domains: list[str] = Field(min_length=1)
-    split: str = Field(description="tau2 split name (train, test, base) or 'all'")
+    split: str = Field(description="tau2 split (train, test, base), 'all', 'dev' or 'fit'")
     task_ids: list[str] | None = Field(default=None, description="Restrict to these task ids")
     task_limit: int | None = Field(default=None, gt=0, description="First N tasks (smoke runs)")
     trials: int = Field(gt=0)
@@ -71,10 +90,38 @@ class EvalConfig(StrictModel):
     rewards: str = "configs/rewards/default.yaml"
     concurrency: int = Field(default=8, gt=0)
     ks: list[int] = Field(default_factory=lambda: [1, 4])
+    protocol: str | None = Field(
+        default=None, description="Protocol file the fixed settings came from"
+    )
 
 
 class SplitNotAllowedError(RuntimeError):
     """The config asks for the test split without --allow-test."""
+
+
+def load_eval_config(path: str | Path) -> EvalConfig:
+    """Load an eval config and fill the fixed conditions from its protocol file."""
+    resolved = Path(path) if Path(path).is_absolute() else REPO_ROOT / path
+    raw = load_yaml(resolved)
+    overridden = PROTOCOL_ONLY_KEYS & raw.keys()
+    if overridden:
+        raise ConfigError(f"{path} sets {sorted(overridden)}, which only the protocol may set")
+    protocol_path = raw.pop("protocol", DEFAULT_PROTOCOL)
+    protocol = load_config(protocol_path, Protocol)
+    merged = {
+        "user": protocol.simulator,
+        "rollout": protocol.rollout,
+        "seed": protocol.seed,
+        "rewards": protocol.rewards,
+        "trials": raw.pop("trials", protocol.trials),
+        "ks": raw.pop("ks", protocol.ks),
+        "protocol": protocol_path,
+        **raw,
+    }
+    try:
+        return EvalConfig.model_validate(merged)
+    except ValueError as exc:
+        raise ConfigError(f"Invalid eval config {path}:\n{exc}") from exc
 
 
 def select_tasks(domain: str, config: EvalConfig) -> list[Task]:
@@ -82,6 +129,9 @@ def select_tasks(domain: str, config: EvalConfig) -> list[Task]:
     tasks = {t.id: t for t in registry.get_tasks_loader(domain)()}
     if config.split == "all":
         ids = list(tasks)
+    elif config.split in ("dev", "fit"):
+        pool = load_dev_pool()
+        ids = list(getattr(pool, config.split)[domain])
     else:
         loader = registry.get_task_splits_loader(domain)
         if loader is None:
@@ -235,6 +285,7 @@ def run(
             {
                 "resolve_commit": _git_commit(),
                 "tau2_commit": TAU2_COMMIT,
+                "protocol": config.protocol,
                 "conversations": len(jobs),
                 "runner_errors": len(errors),
                 "wall_clock_s": round(time.time() - started, 1),
@@ -271,7 +322,7 @@ def main() -> None:
     parser.add_argument("--vllm", help="Path to the vllm executable (with --servers)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    config = load_config(args.config, EvalConfig)
+    config = load_eval_config(args.config)
     if args.servers is None:
         run(config, args.out, allow_test=args.allow_test)
         return

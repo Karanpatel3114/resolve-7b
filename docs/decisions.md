@@ -89,3 +89,11 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
   - The 8B agent is evaluated through AWQ while trained adapters come from 4-bit QLoRA: a small quantization mismatch, measured once in M4 (dev results with AWQ vs bitsandbytes serving) and reported.
   - The simulator is the same family as the agents (as in most τ²-bench reporting, where GPT models simulate users for GPT agents). It is fixed and never trained, and failure analysis tracks simulator errors.
   - **Fallback rule for the RL model:** if Qwen3-1.7B still scores under 5% pass^1 on the dev pool after SFT (M4.4), switch RL to `Qwen/Qwen3-4B` (`1cfa9a72`, a different checkpoint from the simulator) and record it here.
+
+## D-015: One fixed evaluation protocol file, and a seeded dev pool carved from train
+- **Context:** the evaluation rules require identical simulator model, revision, prompt, temperature, seeds and limits for every system, and forbid tuning on the official test split.
+- **Decision:**
+  - `configs/eval/protocol.yaml` holds the fixed conditions: simulator endpoint (Qwen3-4B-Instruct-2507 at `cdbee75f`, τ²-bench's own simulator prompt, temperature 0, top_p 1, 512 max tokens), τ²-bench's default limits (200 steps, 10 errors), seed 1000 (trial t uses 1000 + t), k = 4 trials, pass^1 and pass^4, and the reward config. `resolve.run.load_eval_config` fills these in and **rejects** any eval config that sets the simulator, rollout limits, seed or reward config. Smoke runs may reduce trials; results record the protocol file used.
+  - **Dev pool:** 20 of 74 retail and 10 of 30 airline train tasks, picked with seed 2026 and committed in `configs/splits/dev_pool.yaml` (with the τ²-bench commit). All tuning and stage-to-stage comparisons use `dev`; training uses the remaining `fit` tasks (54 retail, 20 airline) plus synthetic tasks (M3). A test checks dev ∪ fit equals the official train split and never touches test.
+- **Alternatives:** repeating simulator settings in each eval config (easy to drift); carving dev from test (forbidden); no dev pool (forces tuning on test or on training tasks).
+- **Consequences:** comparisons are fair by construction, and the 30 dev tasks cost about a third of a full test evaluation. Fewer real train tasks remain for training, which the synthetic task pools (M3) make up for.

@@ -1,0 +1,16 @@
+# The fixed evaluation protocol (docs/eval-plan.md, D-015). Every system is evaluated under exactly
+# these conditions: same simulator model, revision, prompt (tau2's own), temperature and seeds, same
+# conversation limits and reward config. Eval configs cannot override these keys.
+simulator:
+  model: user-simulator                      # Qwen/Qwen3-4B-Instruct-2507 @ cdbee75f (configs/serve)
+  base_url: http://127.0.0.1:8001/v1
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 512
+rollout:
+  max_steps: 200                             # tau2-bench defaults
+  max_errors: 10
+seed: 1000                                   # trial t uses seed + t
+trials: 4                                    # k = 4 (pass^1 and pass^4)
+ks: [1, 4]
+rewards: configs/rewards/default.yaml

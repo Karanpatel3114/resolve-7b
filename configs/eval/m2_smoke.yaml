@@ -1,11 +1,12 @@
 # M2.2 smoke run: proves both servers, tool calls and scoring work end to end on Kaggle.
-# A handful of TRAIN tasks only (never test). base_url/model are filled in from configs/serve.
+# A handful of TRAIN tasks, 1 trial (a smoke test, not a protocol result). Fixed conditions come
+# from configs/eval/protocol.yaml; base_url/model are filled in from configs/serve at launch.
 name: m2-smoke
 domains: [retail, airline]
 split: train
 task_limit: 3
 trials: 1
-seed: 1000
+ks: [1]
 agent:
   model: agent
   base_url: http://127.0.0.1:8000/v1
@@ -13,13 +14,4 @@ agent:
   max_tokens: 1024
   extra_body:
     chat_template_kwargs: {enable_thinking: false}   # Qwen3 thinking off: faster, shorter turns
-user:
-  model: user-simulator
-  base_url: http://127.0.0.1:8001/v1
-  temperature: 0.0
-  max_tokens: 512
-rollout:
-  max_steps: 200
-  max_errors: 10
 concurrency: 6
-ks: [1]

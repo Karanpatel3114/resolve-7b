@@ -9,7 +9,7 @@ import pytest
 
 from resolve.config import load_config
 from resolve.paths import REPO_ROOT
-from resolve.run import EvalConfig
+from resolve.run import load_eval_config
 from resolve.vllm_servers import ServersConfig
 
 KAGGLE = REPO_ROOT / "kaggle"
@@ -55,5 +55,5 @@ def test_job_files_contain_no_secrets() -> None:
 def test_repo_serve_and_eval_configs_load() -> None:
     servers = load_config("configs/serve/qwen3_t4x2.yaml", ServersConfig)
     assert servers.agent.gpu != servers.user.gpu
-    smoke = load_config("configs/eval/m2_smoke.yaml", EvalConfig)
+    smoke = load_eval_config("configs/eval/m2_smoke.yaml")
     assert smoke.split != "test"
