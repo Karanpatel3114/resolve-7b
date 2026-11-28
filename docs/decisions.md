@@ -135,3 +135,13 @@ One entry per choice with real alternatives. Newest at the bottom. Format: conte
 - **v1 pools (seed 1, after the review fixes):** 2,000 retail and 1,000 airline tasks (1,814 and 1,000 distinct requested changes); 229 and 71 candidates rejected for touching test-split entities; 0 leaks on re-audit; highest similarity of a kept task to a test instruction 0.19 and 0.11. Details in `docs/data-report-taskforge.md`.
 - **Alternatives:** publishing to the Hub (needs credentials, adds a moving part); committing pools to git (3-4 MB per pool, bloats history).
 - **Consequences:** no data hosting, and reproducibility is checked by hash. Publishing remains an option at release time (M8) if the owner wants it.
+
+## D-022: SFT warm-up design: turn-level pairs, completion-only loss, QLoRA on T4
+- **Context:** the warm-up should teach Qwen3's tool-call format and when to call a tool, with the exact text the model will see when served (D-016), on free T4s (16 GB, fp16 only).
+- **Decision:**
+  - **Data:** Glaive conversations (D-017) become turn-level pairs with `resolve.formats.turn_pairs`: the prompt is vLLM's generation prompt for that turn (non-thinking, ending in an empty think block) and the completion is that assistant reply ending in `<|im_end|>`. One random assistant turn per conversation (10,000 conversations for 8B, 12,000 for 1.7B), so each pair has a different context instead of re-training on the same history. An opening assistant message (τ²-bench's fixed greeting) is context only.
+  - **Loss:** completion tokens only (TRL `completion_only_loss`), so prompts are masked.
+  - **Model:** Qwen3-8B in 4-bit NF4 with double quantization and fp16 compute (QLoRA); Qwen3-1.7B in fp16 without quantization. LoRA r 16, alpha 32, dropout 0.05 on all attention and MLP projections; effective batch 16, cosine schedule, 3% warmup, one epoch, learning rate 1e-4 (8B) or 2e-4 (1.7B), max 3,072 tokens per pair, gradient checkpointing, checkpoints every 100 steps with resume.
+  - **Libraries:** a pinned `train` dependency group (torch 2.14.0, transformers 5.23.0, peft 0.21.3, trl 1.18.0, accelerate 1.15.0, datasets 5.2.0, bitsandbytes 0.50.2), installed only in Kaggle jobs.
+- **Alternatives:** whole-conversation sequences with all assistant turns as targets (cheaper, but earlier turns would be trained without the think block the model emits at inference); full fine-tuning (does not fit a T4); higher LoRA ranks (more memory, little expected gain for a format warm-up).
+- **Consequences:** settings and results are completed in M4.5 after the dev evaluation. The 8B adapter is trained on an NF4 base but served on the AWQ base (D-014); M4.3 reports dev results so the mismatch is visible.

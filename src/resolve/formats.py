@@ -156,3 +156,49 @@ def render(
         add_generation_prompt=add_generation_prompt,
         enable_thinking=enable_thinking,
     )
+
+
+ASSISTANT_START = "<|im_start|>assistant\n"
+EMPTY_THINK = "<think>\n\n</think>\n\n"
+
+
+class TurnPair(BaseModel):
+    """One supervised example: the exact inference prompt and the reply to learn."""
+
+    model_config = ConfigDict(frozen=True)
+
+    source_id: str
+    turn: int
+    prompt: str
+    completion: str
+
+
+def turn_pairs(example: ChatExample, template: str) -> list[TurnPair]:
+    """One (prompt, completion) pair per assistant turn, matching inference exactly (D-016).
+
+    The prompt is the generation prompt vLLM builds for that turn (non-thinking mode,
+    so it ends with an empty think block). The completion is that turn's assistant
+    block as the template renders it, without any think block, ending in <|im_end|>.
+    Training only on completions masks every prompt token. An assistant message that
+    opens the conversation (tau2's fixed greeting, which the model never generated) is
+    context only, never a target.
+    """
+    pairs: list[TurnPair] = []
+    first = next((i for i, m in enumerate(example.messages) if m["role"] != "system"), None)
+    for i, message in enumerate(example.messages):
+        if message["role"] != "assistant" or i == first:
+            continue
+        before = example.model_copy(update={"messages": example.messages[:i]})
+        upto = example.model_copy(update={"messages": example.messages[: i + 1]})
+        prompt = render(template, before, add_generation_prompt=True, enable_thinking=False)
+        full = render(template, upto, enable_thinking=False)
+        block = full[full.rindex(ASSISTANT_START) + len(ASSISTANT_START) :]
+        completion = block.removeprefix(EMPTY_THINK).rstrip("\n")
+        if not prompt.endswith(ASSISTANT_START + EMPTY_THINK) or not completion.endswith(
+            "<|im_end|>"
+        ):
+            raise ValueError(f"{example.source_id} turn {i}: unexpected template output")
+        pairs.append(
+            TurnPair(source_id=example.source_id, turn=i, prompt=prompt, completion=completion)
+        )
+    return pairs

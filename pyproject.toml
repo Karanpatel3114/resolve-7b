@@ -22,6 +22,15 @@ dev = [
     "ruff>=0.8",
     "types-pyyaml>=6.0.12.20261122",
 ]
+train = [
+    "accelerate==1.15.0",
+    "bitsandbytes==0.50.2",
+    "datasets==5.2.0",
+    "peft==0.21.3",
+    "torch==2.14.0",
+    "transformers==5.23.0",
+    "trl==1.18.0",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -49,6 +58,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 "tests/test_taskforge_airline.py" = ["E501"]
 "tests/test_taskforge_cli.py" = ["E501"]
 "tests/test_taskforge_properties.py" = ["E501"]
+"tests/test_sft.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -73,3 +83,8 @@ ignore_missing_imports = true
 # The fakes subclass tau2's (untyped) participant base classes.
 module = ["resolve.clients"]
 disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+# GPU-only libraries, installed with `uv sync --group train` in Kaggle jobs only.
+module = ["torch.*", "transformers.*", "peft.*", "trl.*", "datasets.*", "bitsandbytes.*"]
+ignore_missing_imports = true

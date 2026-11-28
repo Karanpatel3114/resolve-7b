@@ -1,0 +1,22 @@
+# M4: LoRA SFT for the small RL model on Glaive (D-022). Fits a T4 in fp16 without quantization.
+base_model: Qwen/Qwen3-1.7B
+revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+sources:
+  - path: data/processed/glaive_sft.jsonl.gz
+    conversations: 12000
+    turns_per_conversation: 1
+max_seq_len: 3072
+max_prompt_chars: 12000
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+learning_rate: 2.0e-4
+epochs: 1
+batch_size: 2
+grad_accum: 8
+warmup_ratio: 0.03
+save_steps: 100
+seed: 1
+load_in_4bit: false
