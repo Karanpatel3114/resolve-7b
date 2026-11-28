@@ -29,7 +29,7 @@ M0.1 is the repository's first commit, made directly on `main`. Create `m0-boots
 - [x] M0.3 `build: add tau2-bench as a pinned dependency with a mock-domain test`
 - [x] M0.4 `chore: add env example and YAML config loading`
 - [x] M0.5 `ci: add GitHub Actions workflow for checks`
-- [ ] M0.6 `docs: add README skeleton, MIT license and credits`
+- [x] M0.6 `docs: add README skeleton, MIT license and credits`
 
 ## M1: Clients, rollouts and rewards (branch `m1-foundations`)
 Done when: a full conversation runs on τ²-bench's mock domain with fake models, is scored, and the metrics module computes pass^1, pass^k and confidence intervals.
