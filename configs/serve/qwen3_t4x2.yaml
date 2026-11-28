@@ -1,0 +1,23 @@
+# Kaggle 2x T4 (16 GB each, no bf16): agent on GPU 0, user simulator on GPU 1. See D-014.
+agent:
+  model: Qwen/Qwen3-8B-AWQ               # 4-bit AWQ so an 8B model fits one T4 (Apache 2.0)
+  revision: 4da05a8edb55c6046cce958586c33b61da07bb79
+  served_model_name: agent
+  gpu: 0
+  port: 8000
+  dtype: half
+  max_model_len: 16384
+  gpu_memory_utilization: 0.90
+  max_num_seqs: 16
+  tool_call_parser: hermes               # Qwen3's native tool-call format
+user:
+  model: Qwen/Qwen3-4B-Instruct-2507     # fixed open user simulator (Apache 2.0), fp16
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+  served_model_name: user-simulator
+  gpu: 1
+  port: 8001
+  dtype: half
+  max_model_len: 16384
+  gpu_memory_utilization: 0.90
+  max_num_seqs: 16
+startup_timeout_s: 1800
