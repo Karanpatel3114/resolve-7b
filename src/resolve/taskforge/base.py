@@ -28,6 +28,18 @@ PERSONAS = (
 )
 
 
+def describe_payment(method: dict[str, Any]) -> str:
+    """How a customer would name a payment method unambiguously."""
+    source = method.get("source", "")
+    if source == "credit_card":
+        return (
+            f"{method.get('brand', '')} credit card ending in {method.get('last_four', '')}".strip()
+        )
+    if source == "paypal":
+        return f"PayPal account ({method['id']})"
+    return f"{source.replace('_', ' ')} {method['id']}"
+
+
 class SynthTask(BaseModel):
     """A generated task plus where it came from."""
 

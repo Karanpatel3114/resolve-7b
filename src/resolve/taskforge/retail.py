@@ -12,7 +12,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from resolve.taskforge.base import PERSONAS, SynthTask, Template, make_task
+from resolve.taskforge.base import PERSONAS, SynthTask, Template, describe_payment, make_task
 
 DOMAIN = "retail"
 CANCEL_REASONS = ("no longer needed", "ordered by mistake")
@@ -25,6 +25,11 @@ CITIES = (
     ("Raleigh", "NC", "27601"),
     ("Madison", "WI", "53703"),
 )
+
+
+def _unique_name(order: dict[str, Any], item: dict[str, Any]) -> bool:
+    """The item can be named unambiguously within its order."""
+    return sum(1 for i in order["items"] if i["name"] == item["name"]) == 1
 
 
 def _orders(db: dict[str, Any], status: str) -> list[dict[str, Any]]:
@@ -112,10 +117,16 @@ def return_delivered(db: dict[str, Any], rng: random.Random, task_id: str) -> Sy
     order = rng.choice(_orders(db, "delivered"))
     user, oid = db["users"][order["user_id"]], order["order_id"]
     items = rng.sample(order["items"], rng.randint(1, len(order["items"])))
+    if not all(_unique_name(order, i) for i in items):
+        return None
     original = order["payment_history"][0]["payment_method_id"]
     gift_cards = [p for p in user["payment_methods"] if p.startswith("gift_card") and p != original]
     refund_to = rng.choice(gift_cards) if gift_cards and rng.random() < 0.3 else original
-    where = "your gift card" if refund_to.startswith("gift_card") else "the original payment method"
+    where = (
+        f"your {describe_payment(user['payment_methods'][refund_to])}"
+        if refund_to != original
+        else "the original payment method"
+    )
     names = " and the ".join(i["name"].lower() for i in items)
     return _task(
         task_id,
@@ -157,10 +168,10 @@ def exchange_delivered(db: dict[str, Any], rng: random.Random, task_id: str) -> 
     item = rng.choice(order["items"])
     swap = _one_option_swap(db, item)
     payment = next((p for p in user["payment_methods"] if not p.startswith("gift_card")), None)
-    if swap is None or payment is None:
+    if swap is None or payment is None or not _unique_name(order, item):
         return None
     new_id, key, old, new = swap
-    method = user["payment_methods"][payment]["source"].replace("_", " ")
+    method = describe_payment(user["payment_methods"][payment])
     return _task(
         task_id,
         "exchange_delivered",
@@ -237,7 +248,7 @@ def modify_pending_payment(
     if not options:
         return None
     new = rng.choice(options)
-    method = user["payment_methods"][new]["source"].replace("_", " ")
+    method = describe_payment(user["payment_methods"][new])
     return _task(
         task_id,
         "modify_pending_payment",
@@ -245,7 +256,7 @@ def modify_pending_payment(
         [oid],
         [],
         rng,
-        f"You want to pay for your pending order {oid} with your {method} ({new}) instead.",
+        f"You want to pay for your pending order {oid} with your {method} instead.",
         [
             ("get_order_details", {"order_id": oid}),
             ("modify_pending_order_payment", {"order_id": oid, "payment_method_id": new}),

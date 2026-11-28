@@ -14,7 +14,7 @@ import random
 from datetime import datetime, timedelta
 from typing import Any
 
-from resolve.taskforge.base import PERSONAS, SynthTask, Template, make_task
+from resolve.taskforge.base import PERSONAS, SynthTask, Template, describe_payment, make_task
 
 DOMAIN = "airline"
 NOW = datetime(2024, 5, 15, 15, 0, 0)
@@ -49,8 +49,13 @@ def _reservations(db: dict[str, Any], rng: random.Random, **match: Any) -> dict[
     return rng.choice(pool) if pool else None
 
 
-def _card(user: dict[str, Any]) -> str | None:
-    return next((p for p in sorted(user["payment_methods"]) if p.startswith("credit_card")), None)
+def _card(user: dict[str, Any], rng: random.Random) -> tuple[str, str] | None:
+    """A credit card id and how the customer names it (brand and last four digits)."""
+    cards = sorted(p for p in user["payment_methods"] if p.startswith("credit_card"))
+    if not cards:
+        return None
+    card = rng.choice(cards)
+    return card, describe_payment(user["payment_methods"][card])
 
 
 def _task(
@@ -172,9 +177,10 @@ def add_checked_bags(db: dict[str, Any], rng: random.Random, task_id: str) -> Sy
     if res is None:
         return None
     user = db["users"][res["user_id"]]
-    card = _card(user)
-    if card is None:
+    picked = _card(user, rng)
+    if picked is None:
         return None
+    card, card_name = picked
     extra = rng.randint(1, 2)
     free = FREE_BAGS[user["membership"]][res["cabin"]] * len(res["passengers"])
     used_free = res["total_baggages"] - res["nonfree_baggages"]
@@ -186,7 +192,7 @@ def add_checked_bags(db: dict[str, Any], rng: random.Random, task_id: str) -> Sy
         user,
         res,
         rng,
-        f"You want to add {bags} to your {_route(res)}, paying any fee with your credit card.",
+        f"You want to add {bags} to your {_route(res)}, paying any fee with your {card_name}.",
         [
             (
                 "update_reservation_baggages",
@@ -206,15 +212,16 @@ def upgrade_cabin(db: dict[str, Any], rng: random.Random, task_id: str) -> Synth
     if res is None or res["cabin"] not in UPGRADE:
         return None
     user, new_cabin = db["users"][res["user_id"]], UPGRADE[res["cabin"]]
-    card = _card(user)
+    picked = _card(user, rng)
     for seg in res["flights"]:
         status = _segment_status(db, seg)
         if status.get("status") != "available" or status["available_seats"][new_cabin] < len(
             res["passengers"]
         ):
             return None
-    if card is None:
+    if picked is None:
         return None
+    card, card_name = picked
     flights = [{"flight_number": s["flight_number"], "date": s["date"]} for s in res["flights"]]
     return _task(
         task_id,
@@ -223,7 +230,7 @@ def upgrade_cabin(db: dict[str, Any], rng: random.Random, task_id: str) -> Synth
         res,
         rng,
         f"You want to upgrade every flight of your {_route(res)} to {new_cabin.replace('_', ' ')},"
-        " paying the difference with your credit card.",
+        f" paying the difference with your {card_name}.",
         [
             (
                 "update_reservation_flights",
