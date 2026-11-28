@@ -49,11 +49,41 @@ def _tool_call(call_id: str, name: str, arguments: dict[str, Any]) -> dict[str, 
     return {"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}
 
 
+def glaive_turn_fixes(conv: GlaiveConversation) -> tuple[list[Any], int, int]:
+    """Glaive messages with announce-then-call preambles dropped and text runs merged.
+
+    tau2's policy is one action per turn (talk or call, never both), and a turn that
+    only says "let me check" teaches the model to stop before calling. So an assistant
+    text immediately followed by an assistant tool call loses the text, and consecutive
+    assistant texts are joined. Returns (messages, preambles dropped, texts merged).
+    """
+    out: list[Any] = []
+    dropped = merged = 0
+    for m in conv.messages:
+        prev = out[-1] if out else None
+        if (
+            prev is not None
+            and prev.role == "assistant"
+            and prev.tool_call is None
+            and m.role == "assistant"
+        ):
+            if m.tool_call is not None:
+                out[-1] = m
+                dropped += 1
+                continue
+            out[-1] = prev.model_copy(update={"content": f"{prev.content}\n\n{m.content}".strip()})
+            merged += 1
+            continue
+        out.append(m)
+    return out, dropped, merged
+
+
 def from_glaive(conv: GlaiveConversation, system: str = DEFAULT_SYSTEM) -> ChatExample:
     """Convert a parsed Glaive conversation. Each tool result answers the call before it."""
     messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
     pending: tuple[str, str] | None = None  # (call id, tool name) awaiting a response
-    for i, m in enumerate(conv.messages):
+    fixed, _, _ = glaive_turn_fixes(conv)
+    for i, m in enumerate(fixed):
         if m.role == "assistant" and m.tool_call is not None:
             pending = (f"call_{i}", m.tool_call.name)
             call = _tool_call(pending[0], m.tool_call.name, m.tool_call.arguments)

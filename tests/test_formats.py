@@ -9,7 +9,7 @@ from tau2.agent.llm_agent import AGENT_INSTRUCTION, SYSTEM_PROMPT
 from tau2.registry import registry
 
 from resolve.clients import FakeAgent, FakeUser, ScriptedToolCall, ScriptedTurn
-from resolve.formats import from_glaive, from_trajectory, render
+from resolve.formats import from_glaive, from_trajectory, glaive_turn_fixes, render
 from resolve.glaive import parse_record
 from resolve.rollout import run_episode
 
@@ -91,3 +91,19 @@ def test_tau2_trajectory_converts_from_the_agents_view() -> None:
     text = render(TEMPLATE, ex)
     assert "<policy>" in text and '"name": "create_task"' in text
     assert '{"name": "create_task", "arguments": {"user_id": "user_1", "title": "Meeting"}}' in text
+
+
+def test_announce_then_call_preamble_is_dropped_and_texts_merged() -> None:
+    record = {
+        "system": GLAIVE["system"],
+        "chat": "USER: Weather in Paris?\n\n\nASSISTANT: Sure, let me check. <|endoftext|>\n\n\n"
+        'ASSISTANT: <functioncall> {"name": "get_weather", "arguments": \'{"city": "Paris"}\'} <|endoftext|>\n\n\n'
+        'FUNCTION RESPONSE: {"temp_c": 18}\n\n\nASSISTANT: It\'s 18°C. <|endoftext|>\n\n\nASSISTANT: Anything else? <|endoftext|>',
+    }
+    conv = parse_record(9, record)
+    _, dropped, merged = glaive_turn_fixes(conv)
+    ex = from_glaive(conv)
+    assert (dropped, merged) == (1, 1)
+    assert [m["role"] for m in ex.messages] == ["system", "user", "assistant", "tool", "assistant"]
+    assert "tool_calls" in ex.messages[2] and ex.messages[2]["content"] == ""
+    assert ex.messages[4]["content"] == "It's 18°C.\n\nAnything else?"

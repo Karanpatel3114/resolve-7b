@@ -29,8 +29,8 @@ from pathlib import Path
 from pydantic import Field
 
 from resolve.config import StrictModel, load_config
-from resolve.formats import ChatExample, from_glaive
-from resolve.glaive import GLAIVE_REVISION, GlaiveParseError, fetch, load
+from resolve.formats import ChatExample, from_glaive, glaive_turn_fixes
+from resolve.glaive import GLAIVE_REVISION, GlaiveConversation, GlaiveParseError, fetch, load
 from resolve.paths import REPO_ROOT
 
 logger = logging.getLogger(__name__)
@@ -129,6 +129,10 @@ def report(kept: list[ChatExample], stats: Counter[str], config: GlaiveFilterCon
         "",
         f"- Thresholds: {config.min_chars:,} to {config.max_chars:,} characters,"
         f" at least {config.min_assistant_turns} assistant turn(s).",
+        f"- Turn fixes before filtering (D-016): {stats.get('fix:preambles_dropped', 0):,}"
+        f" announce-then-call preambles dropped, {stats.get('fix:texts_merged', 0):,}"
+        f" consecutive assistant texts merged, in {stats.get('fix:conversations_fixed', 0):,}"
+        " conversations.",
         f"- Kept conversations with at least one tool call: {with_calls:,}"
         f" ({with_calls / max(len(kept), 1):.0%}); the rest teach when *not* to call a tool.",
         f"- Assistant turns: median {_median(turns)}, max {max(turns, default=0)}.",
@@ -147,8 +151,19 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     config = load_config(args.config, GlaiveFilterConfig)
 
-    def converted() -> Iterable[ChatExample | Exception]:
+    fixes: Counter[str] = Counter()
+
+    def counted() -> Iterable[GlaiveConversation | GlaiveParseError]:
         for item in load(fetch()):
+            if not isinstance(item, GlaiveParseError):
+                _, dropped, merged = glaive_turn_fixes(item)
+                fixes["preambles_dropped"] += dropped
+                fixes["texts_merged"] += merged
+                fixes["conversations_fixed"] += bool(dropped or merged)
+            yield item
+
+    def converted_fixed() -> Iterable[ChatExample | Exception]:
+        for item in counted():
             if isinstance(item, GlaiveParseError):
                 yield item
                 continue
@@ -157,7 +172,8 @@ def main() -> None:
             except ValueError as exc:
                 yield exc
 
-    kept, stats = filter_examples(converted(), config)
+    kept, stats = filter_examples(converted_fixed(), config)
+    stats.update({f"fix:{k}": v for k, v in fixes.items()})
     out = REPO_ROOT / config.output
     out.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(out, "wt", encoding="utf-8") as f:
